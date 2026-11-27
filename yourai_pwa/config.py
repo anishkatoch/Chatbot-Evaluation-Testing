@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parent.parent
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+import app_config
 
 # QA PWA host (browser: https://app-qa.yourai.com/chat)
 DEFAULT_QA_BASE_URL = "https://app-qa.yourai.com"
@@ -39,7 +46,7 @@ def load_pwa_config() -> PWAConfig:
     """
     Auth: either login credentials (recommended) or prefilled ya_access/ya_refresh cookies.
     """
-    base_url = (os.getenv("YOURAI_PWA_BASE_URL") or DEFAULT_QA_BASE_URL).strip()
+    base_url = str(app_config.get("pwa_base_url", DEFAULT_QA_BASE_URL) or DEFAULT_QA_BASE_URL).strip()
     login_email = (os.getenv("YOURAI_PWA_LOGIN_EMAIL") or "").strip()
     login_password = (os.getenv("YOURAI_PWA_LOGIN_PASSWORD") or "").strip()
     login_otp = (os.getenv("YOURAI_PWA_OTP_BYPASS") or os.getenv("YOURAI_PWA_LOGIN_OTP") or "").strip()
@@ -53,10 +60,10 @@ def load_pwa_config() -> PWAConfig:
         login_otp=login_otp,
         ya_access=ya_access,
         ya_refresh=ya_refresh,
-        timeout_seconds=float(os.getenv("YOURAI_PWA_TIMEOUT_SECONDS", "120")),
-        poll_interval_seconds=float(os.getenv("YOURAI_PWA_POLL_INTERVAL", "2")),
-        poll_max_attempts=int(os.getenv("YOURAI_PWA_POLL_MAX_ATTEMPTS", "90")),
-        default_retrieval_mode=os.getenv("DEFAULT_RETRIEVAL_MODE", "hybrid"),
+        timeout_seconds=float(app_config.get("pwa_timeout_seconds", 120)),
+        poll_interval_seconds=float(app_config.get("pwa_poll_interval_seconds", 2)),
+        poll_max_attempts=int(app_config.get("pwa_poll_max_attempts", 90)),
+        default_retrieval_mode=str(app_config.get("default_retrieval_mode", "hybrid")),
     )
 
     if not cfg.has_credentials and not cfg.has_cookies:
@@ -66,4 +73,34 @@ def load_pwa_config() -> PWAConfig:
             "or:\n"
             "  YOURAI_PWA_YA_ACCESS / YOURAI_PWA_YA_REFRESH (manual cookies)"
         )
+    return cfg
+
+
+def build_pwa_config(
+    *,
+    base_url: str,
+    login_email: str,
+    login_password: str,
+    login_otp: str,
+    timeout_seconds: float | None = None,
+) -> PWAConfig:
+    """
+    Build a PWAConfig from explicit values instead of .env - used when credentials
+    come from a live request (e.g. the frontend Settings panel) rather than the
+    server's own environment.
+    """
+    cfg = PWAConfig(
+        base_url=(base_url or DEFAULT_QA_BASE_URL).strip(),
+        login_email=login_email.strip(),
+        login_password=login_password.strip(),
+        login_otp=login_otp.strip(),
+        ya_access="",
+        ya_refresh="",
+        timeout_seconds=timeout_seconds or 60.0,
+        poll_interval_seconds=2.0,
+        poll_max_attempts=90,
+        default_retrieval_mode=str(app_config.get("default_retrieval_mode", "hybrid")),
+    )
+    if not cfg.has_credentials:
+        raise RuntimeError("Target base URL, login email, password, and OTP/bypass code are all required.")
     return cfg

@@ -20,7 +20,7 @@ Place **PDF**, **DOCX**, or **TXT** files here. The QA pipeline reads them **fro
 python qa/generate_cases.py --load-all-documents --refill-ground-truth
 ```
 
-4. Upload the **same files** to the YourAI chat conversation used in `.env` (`YOURAI_CONVERSATION_ID`), then collect answers:
+4. Upload the **same files** to the YourAI chat conversation used in `config.yaml` (`yourai_conversation_id`), then collect answers:
 
 ```bash
 python qa/client.py --backend yourai
@@ -43,9 +43,9 @@ python qa/generate_cases.py --from-test-cases --refill-ground-truth
 
 ## Environment
 
-Optional in `.env`:
+Optional in `config.yaml`:
 
-```
-DOCUMENTS_DIR=/absolute/path/to/documents
-GENERATE_MAX_DOCUMENT_CHARS=80000
+```yaml
+documents_dir: /absolute/path/to/documents
+generate_max_document_chars: 80000
 ```

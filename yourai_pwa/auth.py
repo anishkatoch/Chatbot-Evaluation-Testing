@@ -104,7 +104,7 @@ def login_with_credentials(session: requests.Session, config: PWAConfig) -> None
         hint = ""
         if login_resp.status_code == 401 and "not registered" in login_resp.text.lower():
             hint = (
-                " Set YOURAI_PWA_BASE_URL=https://app-qa.yourai.com in .env "
+                " Set pwa_base_url: https://app-qa.yourai.com in config.yaml "
                 "to match the QA browser at app-qa.yourai.com."
             )
         raise YourAIAuthError(

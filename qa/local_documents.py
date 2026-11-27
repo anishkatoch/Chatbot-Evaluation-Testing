@@ -10,10 +10,10 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 from dataclasses import dataclass
 from pathlib import Path
 
+import app_config
 from yourai_chat.document_text import extract_text_from_bytes
 
 log = logging.getLogger(__name__)
@@ -49,7 +49,7 @@ class DocumentContext:
 
 class LocalDocumentStore:
     """
-    Read files from DOCUMENTS_DIR (default: project documents/).
+    Read files from documents_dir in config.yaml (default: project documents/).
 
     Optional manifest.json maps YourAI document_id → filename:
       {"3b0d30b1-...": "CaseFile.pdf"}
@@ -59,9 +59,9 @@ class LocalDocumentStore:
         root = Path(__file__).resolve().parent.parent
         default_dir = root / "documents"
         self.documents_dir = Path(
-            documents_dir or os.getenv("DOCUMENTS_DIR", str(default_dir))
+            documents_dir or app_config.get("documents_dir", str(default_dir))
         ).expanduser().resolve()
-        self._max_text_chars = int(os.getenv("GENERATE_MAX_DOCUMENT_CHARS", "80000"))
+        self._max_text_chars = int(app_config.get("generate_max_document_chars", 80000))
         self._manifest = self._load_manifest()
 
     def _manifest_path(self) -> Path:

@@ -70,6 +70,7 @@ load_dotenv(Path(__file__).parent.parent / ".env")
 
 import sys as _sys
 _sys.path.insert(0, str(Path(__file__).parent.parent))
+import app_config
 from llm import config as llm_config
 from llm.env_validate import is_gemini_placeholder, is_openai_placeholder, is_openrouter_placeholder
 
@@ -203,14 +204,14 @@ if _ref_rows:
 
 _limit = _eval_args.limit
 if _limit is None:
-    _env_lim = os.getenv("RUN_EVAL_MAX_CASES", "").strip()
-    if _env_lim.isdigit():
-        _limit = int(_env_lim)
+    _cfg_lim = app_config.get("run_eval_max_cases")
+    if isinstance(_cfg_lim, int) and _cfg_lim > 0:
+        _limit = _cfg_lim
 if _limit is not None and _limit > 0:
     if _limit < len(raw):
         print(
             f"Limiting evaluation to first {_limit} of {len(raw)} results "
-            f"(--limit or RUN_EVAL_MAX_CASES).\n"
+            f"(--limit or run_eval_max_cases in config.yaml).\n"
         )
     raw = raw[:_limit]
 
@@ -279,7 +280,7 @@ if not _eval_args.report_only:
     elif JUDGE_PROVIDER == "openrouter":
         judge_label = f"OpenRouter ({llm_config.OPENROUTER_MODEL})"
     else:
-        judge_label = f"OpenAI ({os.getenv('OPENAI_MODEL', 'gpt-4o-mini')})"
+        judge_label = f"OpenAI ({llm_config.OPENAI_MODEL})"
     print(f"Running RAGAs evaluation (judge LLM: {judge_label})...")
     if JUDGE_PROVIDER == "openrouter":
         print(
@@ -384,11 +385,11 @@ if not _eval_args.report_only:
             model=llm_config.OPENAI_MODEL,
             openai_api_key=llm_config.OPENAI_API_KEY,
             temperature=0.2,
-            max_tokens=int(os.getenv("OPENAI_JUDGE_MAX_TOKENS", "8192")),
+            max_tokens=int(app_config.get("openai_judge_max_tokens", 8192)),
         )
         eval_kwargs["llm"] = LangchainLLMWrapper(judge_llm)
         _lc_emb = LCOpenAIEmbeddings(
-            model=os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"),
+            model=app_config.get("openai_embedding_model", "text-embedding-3-small"),
             openai_api_key=llm_config.OPENAI_API_KEY,
         )
         eval_kwargs["embeddings"] = LangchainEmbeddingsWrapper(_lc_emb)
@@ -844,7 +845,7 @@ html = f"""<!DOCTYPE html>
   <div class="header-bar">
     <div class="container">
       <h1 class="mb-1">YourAI - RAGAs + DeepEval Evaluation Report</h1>
-      <p class="mb-0 text-light">Generated: {now} &nbsp;·&nbsp; Judge: {JUDGE_PROVIDER} / {(llm_config.GEMINI_MODEL if JUDGE_PROVIDER == 'gemini' else llm_config.OPENROUTER_MODEL if JUDGE_PROVIDER == 'openrouter' else os.getenv('OPENAI_MODEL','gpt-4o-mini'))} &nbsp;·&nbsp; Test cases: {len(raw)}</p>
+      <p class="mb-0 text-light">Generated: {now} &nbsp;·&nbsp; Judge: {JUDGE_PROVIDER} / {(llm_config.GEMINI_MODEL if JUDGE_PROVIDER == 'gemini' else llm_config.OPENROUTER_MODEL if JUDGE_PROVIDER == 'openrouter' else llm_config.OPENAI_MODEL)} &nbsp;·&nbsp; Test cases: {len(raw)}</p>
     </div>
   </div>
 

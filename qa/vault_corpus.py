@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import io
 import logging
-import os
 import zipfile
 from pathlib import Path
 
+import app_config
 from yourai_chat.document_text import extract_text_from_bytes
 from yourai_pwa.client import YourAIPWAClient
 from yourai_pwa.vault import document_is_ready, infer_filename_from_url
@@ -27,7 +27,7 @@ def corpus_cache_dir() -> Path:
 
 
 def _max_text_chars() -> int:
-    return int(os.getenv("GENERATE_MAX_DOCUMENT_CHARS", "80000"))
+    return int(app_config.get("generate_max_document_chars", 80000))
 
 
 def _extract_docx(data: bytes, filename: str) -> str:

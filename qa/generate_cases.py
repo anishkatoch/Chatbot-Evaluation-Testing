@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import sys
 from collections import Counter
 from pathlib import Path
@@ -29,6 +28,7 @@ if str(ROOT) not in sys.path:
 
 load_dotenv(ROOT / ".env")
 
+import app_config
 from llm import config as llm_config
 from llm.env_validate import (
     is_gemini_placeholder,
@@ -161,7 +161,7 @@ def _document_from_session(session: dict) -> DocumentContext:
 
         raw = local_path.read_bytes()
         text = extract_text_from_bytes(raw, filename=local_path.name)
-        max_chars = int(os.getenv("GENERATE_MAX_DOCUMENT_CHARS", "80000"))
+        max_chars = int(app_config.get("generate_max_document_chars", 80000))
         truncated = len(text) > max_chars
         if truncated:
             text = text[:max_chars]

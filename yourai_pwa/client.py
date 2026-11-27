@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import logging
-import os
 import time
 from pathlib import Path
 from typing import Any
 
 import requests
 
+import app_config
 from yourai_chat.exceptions import YourAIAuthError, YourAINetworkError, YourAIResponseError
 from yourai_pwa.auth import (
     _TRANSIENT_HTTP,
@@ -67,7 +67,7 @@ class YourAIPWAClient:
         _transient_retry: int | None = None,
     ) -> dict[str, Any]:
         if _transient_retry is None:
-            _transient_retry = int(os.getenv("YOURAI_PWA_REQUEST_RETRIES", "2"))
+            _transient_retry = int(app_config.get("pwa_request_retries", 2))
 
         if not path.startswith("/auth/"):
             ensure_authenticated(self._session, self.config)

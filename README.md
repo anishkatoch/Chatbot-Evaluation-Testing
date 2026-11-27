@@ -6,7 +6,7 @@ The repo has three pieces that work together:
 
 1. **`main.py`** - a small FastAPI server that wraps an LLM (OpenAI, Gemini, or OpenRouter) behind a bearer-token-protected `/v1/query` endpoint, standing in for the real YourAI API during local testing.
 2. **`qa/`** - the evaluation pipeline: turn an Excel sheet of questions into scored test cases against a real or mock YourAI backend.
-3. **`frontend/`** - a bundled single-page web console (served by `main.py` at `/`) with three tabs: **Ask a Question** (API tester), **Check an Answer** (run a single live evaluation), and **Test Results** (dashboard over the pipeline's output).
+3. **`frontend/`** - a bundled single-page web console (served by `main.py` at `/`) with four tabs: **Ask a Question** (API tester), **Check an Answer** (run a single live evaluation), **Test Results** (dashboard over the pipeline's output), and **Settings** (choose which assistant/site those first two tabs talk to).
 
 ---
 
@@ -14,7 +14,7 @@ The repo has three pieces that work together:
 
 - [How it fits together](#how-it-fits-together)
 - [Quick start](#quick-start)
-- [Configuration (`.env`)](#configuration-env)
+- [Configuration (`.env` and `config.yaml`)](#configuration-env-and-configyaml)
 - [Running the mock API server](#running-the-mock-api-server)
 - [The QA pipeline](#the-qa-pipeline)
 - [The web console](#the-web-console)
@@ -43,7 +43,7 @@ qa/results/results.json
 qa/results/scores.csv + qa/results/report.html
 ```
 
-The API backend is selected per run with `API_BACKEND` in `.env` (or `--backend` on the CLI):
+The API backend is selected per run with `api_backend` in `config.yaml` (or `--backend` on the CLI):
 
 | Backend | What it calls | When to use it |
 |---|---|---|
@@ -68,14 +68,14 @@ uv sync
 
 # 3. Create your local .env from the template
 cp .env.example .env
-# then edit .env and fill in the keys you need (see below)
+# then edit .env and fill in the credentials you need (see below)
 
 # 4. Start the mock API server + web console
 uv run uvicorn main:app --host 127.0.0.1 --port 8001
 # open http://127.0.0.1:8001 in a browser for the console
 ```
 
-With the server running and `API_BACKEND=mock` in `.env`, you can run the full pipeline end to end:
+With the server running and `api_backend: mock` in `config.yaml`, you can run the full pipeline end to end:
 
 ```bash
 cd qa
@@ -89,26 +89,43 @@ Open `qa/results/report.html` in a browser for the final report.
 
 ---
 
-## Configuration (`.env`)
+## Configuration (`.env` and `config.yaml`)
 
-**Never commit `.env`** - it holds real API keys and credentials. The repo ships a fully documented `.env.example`; copy it and fill in only what the backend/provider you're using actually needs:
+Settings are split in two, by sensitivity:
 
-```bash
-cp .env.example .env
-```
+- **`.env`** - secrets only: API keys, the mock server's bearer token, and the PWA/M2M login credentials. Nothing else lives here. **Never commit this file** - it holds real credentials. The repo ships a fully documented `.env.example`; copy it and fill in only what the backend/provider you're using actually needs:
+
+  ```bash
+  cp .env.example .env
+  ```
+
+- **`config.yaml`** - every non-secret setting: which backend/provider to use, URLs, timeouts, retries, model names, IDs, result/document paths, retrieval mode, eval case limit. Safe to commit, edit it directly:
+
+  ```yaml
+  llm_provider: openai          # openai | gemini | openrouter
+  judge_provider: openai        # defaults to llm_provider
+  openai_model: gpt-4o-mini
+  default_retrieval_mode: hybrid
+  run_eval_max_cases: 10        # score only the first N cases (blank/0 = all)
+  api_backend: pwa              # mock | yourai | pwa
+  pwa_base_url: https://app-qa.yourai.com
+  yourai_base_url: https://ai-dev.yourai.com
+  # ...and the rest: timeouts, retries, polling, result/document dirs,
+  # Gemini/OpenRouter model + embedding settings. See config.yaml itself.
+  ```
 
 Key groups in `.env.example`:
 
 | Section | Purpose |
 |---|---|
-| `API_BACKEND` | Picks the collector: `mock`, `yourai`, or `pwa` |
-| `API_BEARER_TOKEN`, `MOCK_API_URL` | Used by `main.py` and the `mock` backend |
-| `YOURAI_PWA_*` | Login + session config for the `pwa` backend (QA web app) |
-| `YOURAI_*` | Client ID/secret + IDs for the `yourai` M2M Chat API backend |
-| `LLM_PROVIDER` + `OPENAI_API_KEY` / `GEMINI_API_KEY` / `OPENROUTER_API_KEY` | Which LLM powers `main.py`'s mock answers and `generate_cases.py` |
-| `JUDGE_PROVIDER` | Optional separate LLM used as the RAGAs/DeepEval judge in `run_eval.py` (defaults to `LLM_PROVIDER`) |
+| `API_BEARER_TOKEN` | Bearer token `main.py` checks and the `mock` backend sends |
+| `YOURAI_PWA_LOGIN_*` / `YOURAI_PWA_YA_*` | Login credentials (or cookie fallback) for the `pwa` backend (QA web app) |
+| `YOURAI_CLIENT_ID` / `YOURAI_CLIENT_SECRET` | Credentials for the `yourai` M2M Chat API backend |
+| `OPENAI_API_KEY` / `GEMINI_API_KEY` / `OPENROUTER_API_KEY` | Credentials for whichever provider `config.yaml`'s `llm_provider` selects |
 
-See the comments in [`.env.example`](.env.example) for every variable, defaults, and where to get each key.
+See the comments in [`.env.example`](.env.example) for every secret variable, and in [`config.yaml`](config.yaml) for every non-secret setting.
+
+Testing against a different site/account per person, without editing either file, is also possible from the browser - see [Settings tab](#the-web-console) below.
 
 ---
 
@@ -156,7 +173,7 @@ Uses the configured LLM to fill empty `ground_truth` fields and optionally gener
 ### 4. Collect answers
 
 ```bash
-python client.py --backend mock      # against main.py on MOCK_API_URL
+python client.py --backend mock      # against main.py on mock_api_url
 python client.py --backend yourai    # against the real YourAI M2M API
 python client.py --backend pwa       # against the YourAI QA web app
 ```
@@ -177,11 +194,12 @@ A non-technical walkthrough of this same flow, written for a QA team with no cod
 
 ## The web console
 
-`frontend/` is a vanilla HTML/CSS/JS single-page app served by `main.py` at `/`. Three tabs:
+`frontend/` is a vanilla HTML/CSS/JS single-page app served by `main.py` at `/`. Four tabs:
 
 - **Ask a Question** - send a single question to any API (this server's own `/v1/query`, or a different URL) and see the raw answer, useful for manually poking at a backend.
 - **Check an Answer** - run one question through an API (or type an answer manually) and score it immediately with the same RAGAs/DeepEval metrics `run_eval.py` uses, without running the full pipeline. Saved to `qa/results/live_cases.json`, separate from the CLI pipeline's output so the two never overwrite each other.
 - **Test Results** - a dashboard over `qa/results/results.json` and `qa/results/scores.csv`, plus a status pill showing which LLM provider/model is active, server uptime, and whether result/score files exist.
+- **Settings** - chooses how the two tabs above reach the assistant being tested: either a **direct API call** (bearer token, the "Which assistant to test" + "Access Key" fields already on those tabs), or **login with an account** (site base URL + login email/password + one-time/bypass code - a cookie-session login flow, generalized so it works against any site using the same login-then-chat pattern, not just YourAI). Everything on the Settings tab is saved only in that browser's `localStorage`; it is never written to this server's `.env` or seen by anyone else who opens the console. When "login with an account" is selected, the server performs a fresh login with exactly the submitted credentials for that one request (via `main.py`'s `call_pwa_api`) - it does not reuse or depend on another user's session.
 
 ---
 
@@ -204,6 +222,8 @@ All scores are 0-1. `report.html` treats 0.70+ as passing and flags anything low
 
 ```
 main.py                   FastAPI server (mock API + console host)
+config.yaml                Non-secret settings (provider/model/retrieval mode/eval case limit)
+app_config.py              Loads config.yaml
 llm/                       LLM provider router (openai | gemini | openrouter)
 frontend/                  Bundled web console (static HTML/CSS/JS)
 qa/                         Evaluation pipeline scripts
@@ -238,11 +258,11 @@ uv run pytest
 
 | Symptom | Likely cause |
 |---|---|
-| Server exits immediately with a message about a placeholder API key | `LLM_PROVIDER` in `.env` doesn't match the key you filled in (or the key is still the placeholder text) |
+| Server exits immediately with a message about a placeholder API key | `llm_provider` in `config.yaml` doesn't match the key you filled in in `.env` (or the key is still the placeholder text) |
 | `401 Unauthorized` calling `/v1/query` | `API_BEARER_TOKEN` in the request doesn't match `.env` |
-| `Cannot reach the API` from `client.py` | The target server isn't running, or `MOCK_API_URL` / the backend URL is wrong |
-| `run_eval.py` is slow | Expected - it calls the judge LLM once per case per metric; use `RUN_EVAL_MAX_CASES` in `.env` to score a subset while iterating |
-| OpenRouter returns `402` | Account credits are low; lower `OPENROUTER_MAX_TOKENS` in `.env` |
+| `Cannot reach the API` from `client.py` | The target server isn't running, or `mock_api_url` / the backend URL in `config.yaml` is wrong |
+| `run_eval.py` is slow | Expected - it calls the judge LLM once per case per metric; set `run_eval_max_cases` in `config.yaml` to score a subset while iterating |
+| OpenRouter returns `402` | Account credits are low; lower `openrouter_max_tokens` in `config.yaml` |
 
 ---
 

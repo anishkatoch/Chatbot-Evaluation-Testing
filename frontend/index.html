@@ -34,6 +34,10 @@
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.2" stroke="currentColor" stroke-width="2"/><rect x="14" y="3" width="7" height="5" rx="1.2" stroke="currentColor" stroke-width="2"/><rect x="14" y="12" width="7" height="9" rx="1.2" stroke="currentColor" stroke-width="2"/><rect x="3" y="16" width="7" height="5" rx="1.2" stroke="currentColor" stroke-width="2"/></svg>
         Test Results
       </button>
+      <button class="tabs__btn" data-view="settings" role="tab" aria-selected="false" aria-controls="view-settings" id="tab-settings">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/><path d="M19.4 13a7.97 7.97 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a8 8 0 0 0-1.7-1L14.9 3h-3.8l-.4 2.6a8 8 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.97 7.97 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a8 8 0 0 0 1.7 1l.4 2.6h3.8l.4-2.6a8 8 0 0 0 1.7-1l2.5 1 2-3.4L19.4 13z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        Settings
+      </button>
     </nav>
 
     <div class="topbar__actions">
@@ -382,6 +386,73 @@
           </table>
         </div>
       </div>
+    </section>
+
+    <section class="view" id="view-settings" role="tabpanel" aria-labelledby="tab-settings" hidden>
+      <form class="card form-card" id="settings-form" novalidate>
+        <h2 class="card__title">Settings</h2>
+        <p class="card__hint">
+          Choose how <strong>Ask a Question</strong> and <strong>Check an Answer</strong> reach the
+          assistant being tested. Everything on this page is saved only in this browser on this
+          computer - it is never written to the server, and nobody else who opens this console
+          will see it.
+        </p>
+
+        <label class="field">
+          <span class="field__label">How should this console connect?</span>
+          <div class="field__control">
+            <select id="settings-backend-mode">
+              <option value="direct">Direct API call (bearer token, as set per-tab)</option>
+              <option value="pwa">Login with an account (email + password + one-time code)</option>
+            </select>
+          </div>
+          <span class="field__note">"Login with an account" signs in to a target site the same way a person would, then asks it a question through that session - useful for testing a chat product that only has a web login, not a plain API.</span>
+        </label>
+
+        <div id="settings-pwa-fields">
+          <label class="field">
+            <span class="field__label">Site base URL</span>
+            <div class="field__control">
+              <input type="text" id="settings-base-url" placeholder="https://your-site.example.com" autocomplete="off" />
+            </div>
+            <span class="field__note">The web address of the site to log in to and test. Works with any site that exposes the same login + chat pattern.</span>
+          </label>
+
+          <label class="field">
+            <span class="field__label">Login email</span>
+            <div class="field__control">
+              <input type="text" id="settings-login-email" placeholder="you@example.com" autocomplete="off" />
+            </div>
+          </label>
+
+          <label class="field">
+            <span class="field__label">Login password</span>
+            <div class="field__control field__control--with-action">
+              <input type="password" id="settings-login-password" data-visible="false" autocomplete="off" />
+              <button type="button" class="field__action" id="settings-password-toggle" aria-label="Show password">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
+              </button>
+            </div>
+            <span class="field__note">Stored only on this device (browser local storage), never sent to this app's own server.</span>
+          </label>
+
+          <label class="field">
+            <span class="field__label">One-time code / bypass code</span>
+            <div class="field__control field__control--with-action">
+              <input type="password" id="settings-otp" data-visible="false" autocomplete="off" />
+              <button type="button" class="field__action" id="settings-otp-toggle" aria-label="Show code">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.6"/></svg>
+              </button>
+            </div>
+            <span class="field__note">A QA/test account's fixed bypass code, if the target site has one, instead of a real one-time code sent by SMS/email.</span>
+          </label>
+        </div>
+
+        <div class="field field--no-margin">
+          <button type="submit" class="btn btn--primary" id="settings-save-btn">Save settings</button>
+          <span class="field__note-status" id="settings-save-status"></span>
+        </div>
+      </form>
     </section>
 
   </main>

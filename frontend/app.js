@@ -29,12 +29,52 @@ function safeSet(key, value) {
   try { localStorage.setItem(key, value); } catch { /* ignore */ }
 }
 
+/* ===================== Target settings (per-browser, never sent to this server) =====================
+ * Generic "which assistant/site to test" settings, shared by the Ask a Question
+ * and Check an Answer tabs. Saved only in this browser's localStorage, exactly
+ * like the existing Access Key field - never written to this app's own server.
+ */
+const TARGET_SETTINGS_KEY = "yourai-ragas-target-settings";
+
+function getTargetSettings() {
+  try {
+    const raw = safeGet(TARGET_SETTINGS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return {
+      backendMode: parsed.backendMode === "pwa" ? "pwa" : "direct",
+      baseUrl: typeof parsed.baseUrl === "string" ? parsed.baseUrl : "",
+      loginEmail: typeof parsed.loginEmail === "string" ? parsed.loginEmail : "",
+      loginPassword: typeof parsed.loginPassword === "string" ? parsed.loginPassword : "",
+      otp: typeof parsed.otp === "string" ? parsed.otp : "",
+    };
+  } catch {
+    return { backendMode: "direct", baseUrl: "", loginEmail: "", loginPassword: "", otp: "" };
+  }
+}
+
+function saveTargetSettings(settings) {
+  safeSet(TARGET_SETTINGS_KEY, JSON.stringify(settings));
+}
+
+/** Add backend_mode / pwa_* fields to a request body when "Login with an account" is selected. */
+function applyTargetSettings(body) {
+  const settings = getTargetSettings();
+  if (settings.backendMode !== "pwa") return body;
+  body.backend_mode = "pwa";
+  body.pwa_base_url = settings.baseUrl;
+  body.pwa_login_email = settings.loginEmail;
+  body.pwa_login_password = settings.loginPassword;
+  body.pwa_otp = settings.otp;
+  return body;
+}
+
 /* ===================== Nav / tabs ===================== */
 const tabButtons = document.querySelectorAll(".tabs__btn");
 const views = {
   tester: document.getElementById("view-tester"),
   runeval: document.getElementById("view-runeval"),
   dashboard: document.getElementById("view-dashboard"),
+  settings: document.getElementById("view-settings"),
 };
 let dashboardLoaded = false;
 let runEvalCasesLoaded = false;
@@ -278,6 +318,7 @@ form.addEventListener("submit", async (event) => {
     if (systemPrompt) body.system_prompt = systemPrompt;
     if (endpoint && endpoint !== DEFAULT_ENDPOINT) body.api_url = endpoint;
     if (token) body.api_token = token;
+    applyTargetSettings(body);
 
     const res = await fetch("/v1/call-api", {
       method: "POST",
@@ -512,6 +553,7 @@ runevalForm.addEventListener("submit", async (event) => {
     if (runevalApiUrl.value.trim()) body.api_url = runevalApiUrl.value.trim();
     if (runevalApiToken.value.trim()) body.api_token = runevalApiToken.value.trim();
     if (runevalSystemPrompt.value.trim()) body.system_prompt = runevalSystemPrompt.value.trim();
+    applyTargetSettings(body);
   }
 
   runevalSubmitBtn.classList.add("is-loading");
@@ -924,3 +966,61 @@ modalBackdrop.addEventListener("click", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && !modalBackdrop.hidden) closeModal();
 });
+
+/* ===================== Settings tab ===================== */
+const settingsForm = document.getElementById("settings-form");
+const settingsBackendMode = document.getElementById("settings-backend-mode");
+const settingsPwaFields = document.getElementById("settings-pwa-fields");
+const settingsBaseUrl = document.getElementById("settings-base-url");
+const settingsLoginEmail = document.getElementById("settings-login-email");
+const settingsLoginPassword = document.getElementById("settings-login-password");
+const settingsPasswordToggle = document.getElementById("settings-password-toggle");
+const settingsOtp = document.getElementById("settings-otp");
+const settingsOtpToggle = document.getElementById("settings-otp-toggle");
+const settingsSaveStatus = document.getElementById("settings-save-status");
+
+function renderSettingsPwaVisibility() {
+  settingsPwaFields.hidden = settingsBackendMode.value !== "pwa";
+}
+
+function loadSettingsForm() {
+  const settings = getTargetSettings();
+  settingsBackendMode.value = settings.backendMode;
+  settingsBaseUrl.value = settings.baseUrl;
+  settingsLoginEmail.value = settings.loginEmail;
+  settingsLoginPassword.value = settings.loginPassword;
+  settingsOtp.value = settings.otp;
+  renderSettingsPwaVisibility();
+}
+
+function wireMaskedToggle(input, toggleBtn) {
+  toggleBtn.addEventListener("click", () => {
+    const visible = input.getAttribute("data-visible") === "true";
+    input.setAttribute("data-visible", String(!visible));
+    input.type = visible ? "password" : "text";
+    toggleBtn.setAttribute("aria-label", visible ? "Show" : "Hide");
+  });
+}
+wireMaskedToggle(settingsLoginPassword, settingsPasswordToggle);
+wireMaskedToggle(settingsOtp, settingsOtpToggle);
+
+settingsBackendMode.addEventListener("change", renderSettingsPwaVisibility);
+
+settingsForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  saveTargetSettings({
+    backendMode: settingsBackendMode.value === "pwa" ? "pwa" : "direct",
+    baseUrl: settingsBaseUrl.value.trim(),
+    loginEmail: settingsLoginEmail.value.trim(),
+    loginPassword: settingsLoginPassword.value,
+    otp: settingsOtp.value,
+  });
+  settingsSaveStatus.textContent = "Saved on this device.";
+  settingsSaveStatus.className = "field__note-status is-saved";
+  setTimeout(() => {
+    settingsSaveStatus.textContent = "";
+    settingsSaveStatus.className = "field__note-status";
+  }, 3000);
+});
+
+loadSettingsForm();

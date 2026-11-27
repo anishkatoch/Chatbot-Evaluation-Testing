@@ -31,6 +31,7 @@ if str(ROOT) not in sys.path:
 
 load_dotenv(ROOT / ".env")
 
+import app_config
 from qa.align import align_results, find_alignment_errors
 from qa.collectors.mock_collector import collect_with_mock_api
 from qa.collectors.pwa_collector import collect_with_pwa_api
@@ -57,12 +58,12 @@ parser = argparse.ArgumentParser(description="Collect YourAI answers for evaluat
 parser.add_argument(
     "--backend",
     choices=["mock", "yourai", "pwa"],
-    default=os.getenv("API_BACKEND", "pwa"),
+    default=app_config.get("api_backend", "pwa"),
     help="API backend: pwa (QA cookies+session), yourai (dev M2M), or mock",
 )
 parser.add_argument(
     "--api-url",
-    default=os.getenv("MOCK_API_URL", "http://127.0.0.1:8001"),
+    default=app_config.get("mock_api_url", "http://127.0.0.1:8001"),
     help="Base URL for mock backend (default: http://127.0.0.1:8001)",
 )
 parser.add_argument(

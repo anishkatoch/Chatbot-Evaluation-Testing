@@ -13,6 +13,7 @@ from __future__ import annotations
 import os
 from typing import Any
 
+import app_config
 from qa.eval_metrics import (
     PROJECT_METRIC_NAMES,
     build_ragas_dataset_dict,
@@ -93,10 +94,10 @@ def build_ragas_eval_kwargs(judge_provider: str) -> dict[str, Any]:
         model=llm_config.OPENAI_MODEL,
         openai_api_key=llm_config.OPENAI_API_KEY,
         temperature=0.2,
-        max_tokens=int(os.getenv("OPENAI_JUDGE_MAX_TOKENS", "8192")),
+        max_tokens=int(app_config.get("openai_judge_max_tokens", 8192)),
     )
     lc_emb = LCOpenAIEmbeddings(
-        model=os.getenv("OPENAI_EMBEDDING_MODEL", "text-embedding-3-small"),
+        model=app_config.get("openai_embedding_model", "text-embedding-3-small"),
         openai_api_key=llm_config.OPENAI_API_KEY,
     )
     return {

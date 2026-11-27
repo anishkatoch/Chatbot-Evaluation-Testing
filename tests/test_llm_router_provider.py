@@ -4,7 +4,10 @@ import pytest
 
 
 def test_get_active_model_openrouter(monkeypatch):
-    monkeypatch.setenv("LLM_PROVIDER", "openrouter")
+    # llm_provider/openai_model now come from config.yaml (app_config), not .env
+    monkeypatch.setattr(
+        "app_config._CONFIG", {"llm_provider": "openrouter"}, raising=False
+    )
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-v1-test")
     monkeypatch.setenv("OPENROUTER_MODEL", "openai/gpt-4o-mini")
 
@@ -23,7 +26,9 @@ def test_get_active_model_openrouter(monkeypatch):
 
 
 def test_get_active_model_gemini_unchanged(monkeypatch):
-    monkeypatch.setenv("LLM_PROVIDER", "gemini")
+    monkeypatch.setattr(
+        "app_config._CONFIG", {"llm_provider": "gemini"}, raising=False
+    )
     monkeypatch.setenv("GEMINI_API_KEY", "AIza-real-key-placeholder-not-used")
     monkeypatch.setenv("GEMINI_MODEL", "gemini-2.5-flash")
 

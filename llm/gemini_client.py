@@ -60,7 +60,7 @@ def generate(
         if resp.status_code == 429 and "gemini-2.0" in config.GEMINI_MODEL:
             hint = (
                 " Free-tier quota for gemini-2.0-flash is often exhausted; "
-                "set GEMINI_MODEL=gemini-2.5-flash in .env and retry."
+                "set gemini_model: gemini-2.5-flash in config.yaml and retry."
             )
         raise RuntimeError(
             f"Gemini API error {resp.status_code}: {resp.text[:200]}{hint}"

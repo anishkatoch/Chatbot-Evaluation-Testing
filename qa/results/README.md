@@ -17,4 +17,4 @@ Working inputs stay in `qa/`:
 - `qa/session.json` - PWA bootstrap (conversation, vault attach, intents)
 - `qa/test_cases.json` - test questions and ground truth
 
-Override this folder: set `QA_RESULTS_DIR` in `.env` or the environment.
+Override this folder: set `qa_results_dir` in `config.yaml`.

@@ -447,12 +447,88 @@ DEFAULT_SYSTEM_PROMPT = (
 )
 
 
+def call_pwa_api(
+    question: str,
+    intent: str,
+    pwa_base_url: str,
+    pwa_login_email: str,
+    pwa_login_password: str,
+    pwa_otp: str,
+) -> tuple[str, list[str], str]:
+    """
+    Ask a question through a cookie-authenticated site (login -> start a chat ->
+    send the message), using credentials supplied with this one request rather
+    than the server's own .env. Backs the Settings panel's "Login (site account)"
+    mode so each person can point this at their own target site/account without
+    editing files on the server. Nothing here is written to this server's .env;
+    the target site's own session cookies may be cached locally (qa/.pwa_auth.json)
+    exactly as the CLI pipeline already does.
+    """
+    import requests
+
+    from yourai_chat.exceptions import YourAIAuthError, YourAINetworkError, YourAIResponseError
+    from yourai_pwa.auth import login_with_credentials
+    from yourai_pwa.client import YourAIPWAClient
+    from yourai_pwa.config import build_pwa_config
+
+    try:
+        pwa_config = build_pwa_config(
+            base_url=pwa_base_url,
+            login_email=pwa_login_email,
+            login_password=pwa_login_password,
+            login_otp=pwa_otp,
+        )
+    except RuntimeError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+
+    try:
+        # auto_login=False + an explicit login here (instead of letting the client's
+        # usual ensure_authenticated() run) because that path reads qa/.pwa_auth.json,
+        # a cache file shared across every request to this server. Skipping it means
+        # this call always authenticates with exactly the credentials just submitted,
+        # never a different user's (or the CLI's) previously cached session.
+        client = YourAIPWAClient(pwa_config, auto_login=False)
+        login_with_credentials(client._session, pwa_config)
+        intents = client.get_intents()
+        wanted = (intent or "").strip().lower()
+        intent_id = next(
+            (item.get("id") for item in intents if (item.get("name") or "").strip().lower() == wanted),
+            None,
+        ) or (intents[0].get("id") if intents else None)
+        if not intent_id:
+            raise HTTPException(status_code=502, detail="Target site returned no chat intents to use.")
+
+        conversation_id = client.start_conversation(reuse=False)
+        reply = client.chat(
+            conversation_id=conversation_id,
+            message=question,
+            intent_id=intent_id,
+            retrieval_mode=pwa_config.default_retrieval_mode,
+        )
+    except HTTPException:
+        raise
+    except YourAIAuthError as exc:
+        raise HTTPException(status_code=401, detail=f"Target site rejected the login: {exc}")
+    except (YourAIResponseError, YourAINetworkError) as exc:
+        raise HTTPException(status_code=502, detail=f"Target site error: {exc}")
+    except requests.exceptions.RequestException as exc:
+        raise HTTPException(status_code=502, detail=f"Could not reach {pwa_config.base_url}: {exc}")
+
+    answer = str(reply.get("answer") or "").strip()
+    return answer, [], f"pwa:{pwa_config.base_url}"
+
+
 def call_configured_api(
     question: str,
     intent: str,
     system_prompt: str | None,
     api_url: str | None,
     api_token: str | None,
+    backend_mode: str = "direct",
+    pwa_base_url: str | None = None,
+    pwa_login_email: str | None = None,
+    pwa_login_password: str | None = None,
+    pwa_otp: str | None = None,
 ) -> tuple[str, list[str], str]:
     """
     Get an answer for `question`, either by calling an external API server-side
@@ -466,6 +542,16 @@ def call_configured_api(
 
     Returns (answer, contexts, model_used). Raises HTTPException on failure.
     """
+    if backend_mode == "pwa":
+        return call_pwa_api(
+            question,
+            intent,
+            pwa_base_url or "",
+            pwa_login_email or "",
+            pwa_login_password or "",
+            pwa_otp or "",
+        )
+
     target_url = (api_url or "").strip()
     if target_url and not target_url.startswith(("http://", "https://")):
         raise HTTPException(status_code=422, detail="api_url must start with http:// or https://")
@@ -529,6 +615,11 @@ class CallApiRequest(BaseModel):
     system_prompt: str | None = None
     api_url: str | None = None
     api_token: str | None = None
+    backend_mode: str = "direct"    # "direct" | "pwa" - see Settings panel
+    pwa_base_url: str | None = None
+    pwa_login_email: str | None = None
+    pwa_login_password: str | None = None
+    pwa_otp: str | None = None
 
 
 @app.post("/v1/call-api")
@@ -543,6 +634,11 @@ def call_api(body: CallApiRequest):
         system_prompt=body.system_prompt,
         api_url=body.api_url,
         api_token=body.api_token,
+        backend_mode=body.backend_mode,
+        pwa_base_url=body.pwa_base_url,
+        pwa_login_email=body.pwa_login_email,
+        pwa_login_password=body.pwa_login_password,
+        pwa_otp=body.pwa_otp,
     )
     return {"question": question, "answer": answer, "contexts": contexts, "model": model_used}
 
@@ -627,6 +723,11 @@ class LiveEvalRequest(BaseModel):
     system_prompt: str | None = None
     api_url: str | None = None
     api_token: str | None = None
+    backend_mode: str = "direct"    # "direct" | "pwa" - see Settings panel
+    pwa_base_url: str | None = None
+    pwa_login_email: str | None = None
+    pwa_login_password: str | None = None
+    pwa_otp: str | None = None
     answer: str | None = None       # required when mode="manual"
     contexts: list[str] = []        # manual mode only; API mode gets contexts from the response
 
@@ -654,6 +755,11 @@ def live_eval(body: LiveEvalRequest):
             system_prompt=body.system_prompt,
             api_url=body.api_url,
             api_token=body.api_token,
+            backend_mode=body.backend_mode,
+            pwa_base_url=body.pwa_base_url,
+            pwa_login_email=body.pwa_login_email,
+            pwa_login_password=body.pwa_login_password,
+            pwa_otp=body.pwa_otp,
         )
     else:
         raise HTTPException(status_code=422, detail="mode must be 'api' or 'manual'.")

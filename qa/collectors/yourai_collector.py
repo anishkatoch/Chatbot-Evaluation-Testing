@@ -33,7 +33,7 @@ def collect_with_yourai_api(
     shared_conversation_id = client.config.default_conversation_id
     if shared_conversation_id:
         log.info(
-            "Using shared conversation_id=%s for all cases (YOURAI_CONVERSATION_ID)",
+            "Using shared conversation_id=%s for all cases (yourai_conversation_id)",
             shared_conversation_id,
         )
         print(f"  Conversation thread: {shared_conversation_id}\n")

@@ -15,24 +15,28 @@ All run outputs:
     test_cases_ineligible.json
     corpus_cache/          - vault fileUrl text cache
 
-Override output root: QA_RESULTS_DIR=/path/to/dir
+Override output root: qa_results_dir in config.yaml
 """
 
 from __future__ import annotations
 
-import os
 import shutil
+import sys
 from pathlib import Path
 
 QA_DIR = Path(__file__).resolve().parent
 ROOT = QA_DIR.parent
+
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+import app_config
 
 # ── Working inputs (stay in qa/) ─────────────────────────────────────────────
 SESSION_FILE = QA_DIR / "session.json"
 TEST_CASES_FILE = QA_DIR / "test_cases.json"
 
 # ── Output directory ─────────────────────────────────────────────────────────
-_raw_results = os.getenv("QA_RESULTS_DIR", "").strip()
+_raw_results = str(app_config.get("qa_results_dir", "") or "").strip()
 if _raw_results:
     RESULTS_DIR = Path(_raw_results).expanduser()
     if not RESULTS_DIR.is_absolute():

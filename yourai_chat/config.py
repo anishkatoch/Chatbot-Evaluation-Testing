@@ -3,7 +3,14 @@
 from __future__ import annotations
 
 import os
+import sys
 from dataclasses import dataclass
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parent.parent
+if str(_ROOT) not in sys.path:
+    sys.path.insert(0, str(_ROOT))
+import app_config
 
 
 @dataclass(frozen=True)
@@ -26,15 +33,14 @@ class YourAIConfig:
 
 
 def load_config() -> YourAIConfig:
-    """Load YourAI credentials and settings from environment (.env)."""
+    """Load YourAI credentials from .env and settings from config.yaml."""
+    client_id = os.getenv("YOURAI_CLIENT_ID", "")
+    client_secret = os.getenv("YOURAI_CLIENT_SECRET", "")
     missing = [
         key
         for key, val in {
-            "YOURAI_BASE_URL": os.getenv("YOURAI_BASE_URL"),
-            "YOURAI_CLIENT_ID": os.getenv("YOURAI_CLIENT_ID"),
-            "YOURAI_CLIENT_SECRET": os.getenv("YOURAI_CLIENT_SECRET"),
-            "YOURAI_ORG_ID": os.getenv("YOURAI_ORG_ID"),
-            "YOURAI_USER_ID": os.getenv("YOURAI_USER_ID"),
+            "YOURAI_CLIENT_ID": client_id,
+            "YOURAI_CLIENT_SECRET": client_secret,
         }.items()
         if not val
     ]
@@ -42,24 +48,38 @@ def load_config() -> YourAIConfig:
         raise RuntimeError(
             f"Missing required environment variables: {', '.join(missing)}"
         )
-
-    client_id = os.environ["YOURAI_CLIENT_ID"]
-    client_secret = os.environ["YOURAI_CLIENT_SECRET"]
     if client_id.startswith("YOUR_") or client_secret.startswith("YOUR_"):
         raise RuntimeError(
             "YOURAI_CLIENT_ID / YOURAI_CLIENT_SECRET are still placeholders in .env. "
             "Use dev-client-id and dev-client-secret (see .env.example / API brief)."
         )
 
+    base_url = str(app_config.get("yourai_base_url", "")).strip()
+    org_id = str(app_config.get("yourai_org_id", "")).strip()
+    user_id = str(app_config.get("yourai_user_id", "")).strip()
+    missing_config = [
+        key
+        for key, val in {
+            "yourai_base_url": base_url,
+            "yourai_org_id": org_id,
+            "yourai_user_id": user_id,
+        }.items()
+        if not val
+    ]
+    if missing_config:
+        raise RuntimeError(
+            f"Missing required config.yaml settings: {', '.join(missing_config)}"
+        )
+
     return YourAIConfig(
-        base_url=os.environ["YOURAI_BASE_URL"],
-        client_id=os.environ["YOURAI_CLIENT_ID"],
-        client_secret=os.environ["YOURAI_CLIENT_SECRET"],
-        org_id=os.environ["YOURAI_ORG_ID"],
-        user_id=os.environ["YOURAI_USER_ID"],
-        default_conversation_id=os.getenv("YOURAI_CONVERSATION_ID", "").strip(),
-        default_retrieval_mode=os.getenv("DEFAULT_RETRIEVAL_MODE", "hybrid"),
-        timeout_seconds=float(os.getenv("YOURAI_TIMEOUT_SECONDS", "60")),
-        max_retries=int(os.getenv("YOURAI_MAX_RETRIES", "3")),
-        retry_backoff_seconds=float(os.getenv("YOURAI_RETRY_BACKOFF_SECONDS", "1.0")),
+        base_url=base_url,
+        client_id=client_id,
+        client_secret=client_secret,
+        org_id=org_id,
+        user_id=user_id,
+        default_conversation_id=str(app_config.get("yourai_conversation_id", "")).strip(),
+        default_retrieval_mode=str(app_config.get("default_retrieval_mode", "hybrid")),
+        timeout_seconds=float(app_config.get("yourai_timeout_seconds", 60)),
+        max_retries=int(app_config.get("yourai_max_retries", 3)),
+        retry_backoff_seconds=float(app_config.get("yourai_retry_backoff_seconds", 1.0)),
     )

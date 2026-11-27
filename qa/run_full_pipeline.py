@@ -14,11 +14,11 @@
 ║  4. Preview commands only (no execution):                                    ║
 ║       python3 qa/run_full_pipeline.py --dry-run                              ║
 ║                                                                              ║
-║  PREREQUISITES (.env in project root)                                        ║
+║  PREREQUISITES (.env + config.yaml in project root)                          ║
 ║  ───────────────────────────────────                                         ║
-║  PWA QA (app-qa.yourai.com) - set in .env:                                   ║
-║    API_BACKEND=pwa                                                           ║
-║    YOURAI_PWA_BASE_URL, YOURAI_PWA_LOGIN_EMAIL/PASSWORD, YOURAI_PWA_OTP_BYPASS║
+║  PWA QA (app-qa.yourai.com):                                                 ║
+║    config.yaml: api_backend: pwa, pwa_base_url                               ║
+║    .env: YOURAI_PWA_LOGIN_EMAIL/PASSWORD, YOURAI_PWA_OTP_BYPASS              ║
 ║                                                                              ║
 ║  PIPELINE STEPS (in order)                                                   ║
 ║  ─────────────────────────                                                   ║
@@ -150,7 +150,7 @@ BOOTSTRAP_REUSE_CHAT = False      # True = reuse conversation; False = fresh cha
 BOOTSTRAP_DEFAULT_INTENT = "GENERAL_CHAT"
 
 # All pipeline outputs land in qa/results/ (see qa/paths.py)
-# Override with QA_RESULTS_DIR in .env if needed.
+# Override with qa_results_dir in config.yaml if needed.
 
 # ── Step 4: generate_cases.py options (only if RUN_STEP_4_GENERATE = True) ───
 # Mode A - generate from PWA session (needs session.json from Step 2):

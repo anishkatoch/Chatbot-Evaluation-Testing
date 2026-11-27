@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import logging
-import os
 import sys
 import time
 from pathlib import Path
@@ -13,6 +12,7 @@ _ROOT = Path(__file__).resolve().parents[2]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
+import app_config
 from yourai_chat.exceptions import YourAIAuthError, YourAIChatError, YourAIResponseError
 from yourai_chat.parser import parse_chat_response
 from yourai_pwa.client import YourAIPWAClient
@@ -23,7 +23,7 @@ from qa.session_store import get_session_scope, load_session, resolve_intent_id
 
 log = logging.getLogger(__name__)
 
-_DEFAULT_COLLECT_SLEEP = float(os.getenv("YOURAI_PWA_COLLECT_SLEEP", "2"))
+_DEFAULT_COLLECT_SLEEP = float(app_config.get("pwa_collect_sleep", 2))
 
 
 def collect_with_pwa_api(
@@ -48,9 +48,7 @@ def collect_with_pwa_api(
             "(upload or vault pick)."
         )
     if fresh_conversation_per_case is None:
-        fresh_conversation_per_case = os.getenv(
-            "YOURAI_PWA_FRESH_CONVERSATION_PER_CASE", "true"
-        ).strip().lower() in ("1", "true", "yes")
+        fresh_conversation_per_case = bool(app_config.get("pwa_fresh_conversation_per_case", True))
     pause = sleep_seconds if sleep_seconds is not None else _DEFAULT_COLLECT_SLEEP
 
     print(f"  PWA session: {session.get('base_url')}")
