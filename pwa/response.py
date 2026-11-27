@@ -1,4 +1,4 @@
-"""Normalize PWA POST /chat responses for yourai_chat.parser."""
+"""Normalize PWA POST /chat responses for chat_api.parser."""
 
 from __future__ import annotations
 

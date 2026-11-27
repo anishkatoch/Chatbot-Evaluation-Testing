@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 
-from yourai_pwa.intents import intent_by_key
+from pwa.intents import intent_by_key
 
 from qa.paths import SESSION_FILE, TEST_CASES_FILE
 

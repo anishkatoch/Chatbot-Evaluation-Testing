@@ -1,5 +1,5 @@
 """
-Normalize YourAI chat API responses for downstream validators and RAGAs.
+Normalize chat API responses for downstream validators and RAGAs.
 
 Handles missing source/reference fields without raising.
 """
@@ -39,7 +39,7 @@ def _dig(data: Any, *paths: tuple[str | int, ...]) -> Any:
 
 
 def _contexts_from_attribution(raw: dict[str, Any]) -> list[str]:
-    """Build RAGAs context list from YourAI source_attribution snippets."""
+    """Build RAGAs context list from source_attribution snippets."""
     contexts: list[str] = []
     seen: set[str] = set()
 

@@ -27,7 +27,7 @@
 ║  When contexts/reference doc: hallucination, contextual_relevancy           ║
 ║                                                                              ║
 ║  PASS THRESHOLD: 0.70 - industry standard starting point.                   ║
-║  Raise to 0.80+ as YourAI matures and improves.                             ║
+║  Raise to 0.80+ as the target assistant matures and improves.               ║
 ║                                                                              ║
 ║  HOW TO RUN:                                                                 ║
 ║    python run_eval.py                                                       ║
@@ -831,7 +831,7 @@ html = f"""<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>YourAI RAGAs + DeepEval Evaluation Report</title>
+  <title>RAGAs + DeepEval Evaluation Report</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
   <style>
     body {{ font-family: 'Segoe UI', sans-serif; background: #f8f9fa; }}
@@ -844,7 +844,7 @@ html = f"""<!DOCTYPE html>
 <body>
   <div class="header-bar">
     <div class="container">
-      <h1 class="mb-1">YourAI - RAGAs + DeepEval Evaluation Report</h1>
+      <h1 class="mb-1">RAGAs + DeepEval Evaluation Report</h1>
       <p class="mb-0 text-light">Generated: {now} &nbsp;·&nbsp; Judge: {JUDGE_PROVIDER} / {(llm_config.GEMINI_MODEL if JUDGE_PROVIDER == 'gemini' else llm_config.OPENROUTER_MODEL if JUDGE_PROVIDER == 'openrouter' else llm_config.OPENAI_MODEL)} &nbsp;·&nbsp; Test cases: {len(raw)}</p>
     </div>
   </div>
@@ -905,7 +905,7 @@ html = f"""<!DOCTYPE html>
 
     <hr class="my-4">
     <p class="text-muted small text-center">
-      YourAI RAGAs + DeepEval Evaluation &nbsp;·&nbsp; {tier_footer} &nbsp;·&nbsp;
+      RAGAs + DeepEval Evaluation &nbsp;·&nbsp; {tier_footer} &nbsp;·&nbsp;
       Metrics: {metrics_footer} &nbsp;·&nbsp;
       Pass threshold: {PASS_THRESHOLD}
     </p>

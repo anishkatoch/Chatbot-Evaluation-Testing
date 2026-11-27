@@ -1,4 +1,4 @@
-"""Tests for RAGAs + DeepEval metric selection from YourAI response fields."""
+"""Tests for RAGAs + DeepEval metric selection from chat response fields."""
 
 from __future__ import annotations
 

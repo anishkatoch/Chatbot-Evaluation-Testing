@@ -5,7 +5,7 @@ Place **PDF**, **DOCX**, or **TXT** files here. The QA pipeline reads them **fro
 ## Quick start
 
 1. Copy your file here, e.g. `CaseFile.pdf`
-2. (Optional) Map YourAI `document_id` → filename in `manifest.json`:
+2. (Optional) Map the target assistant's `document_id` → filename in `manifest.json`:
 
 ```json
 {
@@ -20,10 +20,10 @@ Place **PDF**, **DOCX**, or **TXT** files here. The QA pipeline reads them **fro
 python qa/generate_cases.py --load-all-documents --refill-ground-truth
 ```
 
-4. Upload the **same files** to the YourAI chat conversation used in `config.yaml` (`yourai_conversation_id`), then collect answers:
+4. Upload the **same files** to the chat conversation used in `config.yaml` (`chat_api_conversation_id`), then collect answers:
 
 ```bash
-python qa/client.py --backend yourai
+python qa/client.py --backend chat_api
 ```
 
 ## Excel (`TestCases.xlsx`)

@@ -2,7 +2,7 @@
 Generate test cases and corpus-grounded ground truth from local documents + LLM.
 
 Put fixture files in the project documents/ folder (PDF, DOCX, TXT).
-Link YourAI document_id values in documents/manifest.json when needed.
+Link the target's document_id values in documents/manifest.json when needed.
 
 Examples:
   python qa/generate_cases.py --load-all-documents --refill-ground-truth
@@ -157,7 +157,7 @@ def _document_from_session(session: dict) -> DocumentContext:
     store = LocalDocumentStore()
     loaded = store.load_many(filenames=[local_path.name])
     if local_path.name not in loaded:
-        from yourai_chat.document_text import extract_text_from_bytes
+        from chat_api.document_text import extract_text_from_bytes
 
         raw = local_path.read_bytes()
         text = extract_text_from_bytes(raw, filename=local_path.name)
@@ -415,7 +415,7 @@ def main() -> None:
         action="append",
         default=[],
         metavar="UUID",
-        help="YourAI document_id - resolved via documents/manifest.json only",
+        help="Target document_id - resolved via documents/manifest.json only",
     )
     parser.add_argument(
         "--load-all-documents",
@@ -642,8 +642,8 @@ def main() -> None:
         )
     else:
         print(
-            "\nNext: upload the same file(s) to YourAI chat conversation, then:\n"
-            "  python qa/client.py --backend yourai\n"
+            "\nNext: upload the same file(s) to the target's chat conversation, then:\n"
+            "  python qa/client.py --backend chat_api\n"
             "  python qa/client.py --backend pwa   # or PWA QA session\n"
             "  python qa/run_eval.py"
         )

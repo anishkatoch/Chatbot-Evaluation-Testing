@@ -26,11 +26,11 @@ def test_parse_judge_json_detailed_issue():
       "issues": [{
         "severity": "high",
         "location": "closing line",
-        "violation": "Missing required Thanks for using YourAI closing",
+        "violation": "Missing required Thanks for using the assistant closing",
         "response_excerpt": "ended without thanks",
-        "prompt_rule": "Add Thanks for using YourAI at the end of each answer",
+        "prompt_rule": "Add Thanks for using the assistant at the end of each answer",
         "why": "Custom instruction mandates closing phrase",
-        "fix": "Append Thanks for using YourAI"
+        "fix": "Append Thanks for using the assistant"
       }]
     }"""
     data = _parse_judge_json(raw)

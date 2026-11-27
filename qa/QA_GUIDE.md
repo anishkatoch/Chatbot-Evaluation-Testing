@@ -1,4 +1,4 @@
-# YourAI - QA Evaluation Guide
+# Chatbot QA Evaluation Guide
 **For: Himanshu's QA Team**
 **Last updated: May 2026**
 
@@ -6,12 +6,12 @@
 
 ## What is this?
 
-YourAI is a legal AI assistant for US law firms. Before it is released to real users, we need to know: **is it giving good answers?**
+This guide walks through testing any chatbot's answers before it ships to real users - **is it giving good answers?** The examples below use a legal AI assistant for US law firms, but swap in your own chatbot and intents.
 
 This guide explains how to test it. You will:
 1. Write test questions in Excel
-2. Let AI generate the correct answers (you don't need to be a legal expert)
-3. Send those questions to YourAI and collect its answers
+2. Let AI generate the correct answers (you don't need to be a domain expert)
+3. Send those questions to the chatbot and collect its answers
 4. Score the answers automatically
 5. Produce a final report
 
@@ -68,7 +68,7 @@ Replace the values with your real key and the token Arjun gave you.
 
 ## The 7 intents (modes) you are testing
 
-YourAI has 7 different modes. You need to write test questions for each one.
+The example assistant below has 7 different modes (intents) - adjust this list to however many intents your own chatbot has. You need to write test questions for each one.
 
 | Mode | What it does | Example question |
 |---|---|---|
@@ -149,7 +149,7 @@ python generate_cases.py
 
 **What happens - two things:**
 
-**Thing 1:** For every question that doesn't have a correct answer yet, GPT-4o (a highly capable AI model) writes the correct legal answer. This is your **ground truth** - the answer we compare YourAI against.
+**Thing 1:** For every question that doesn't have a correct answer yet, GPT-4o (a highly capable AI model) writes the correct answer. This is your **ground truth** - the answer we compare the chatbot's answer against.
 
 **Thing 2:** The AI generates additional test cases - 10 of each type (positive, negative, edge, adversarial) - to broaden your coverage beyond what you wrote manually.
 
@@ -173,22 +173,22 @@ Ideally yes - skim them to make sure they look reasonable. You don't need legal 
 
 ---
 
-## Step 4 - Collect YourAI's answers
+## Step 4 - Collect the chatbot's answers
 
 Run:
 ```bash
-python client.py --api-url https://real-yourai-api-url.com
+python client.py --api-url https://your-chatbot-api-url.com
 ```
 
-Replace `https://real-yourai-api-url.com` with the actual API URL the dev team gives you.
+Replace `https://your-chatbot-api-url.com` with the actual API URL the dev team gives you.
 
 **What happens:**
-The script sends every question to YourAI, one by one, and saves all the answers.
+The script sends every question to the chatbot, one by one, and saves all the answers.
 
 You will see:
 ```
 Loaded 75 test cases
-✓ API is healthy at https://real-yourai-api-url.com
+✓ API is healthy at https://your-chatbot-api-url.com
   [1/75] TC-001: What is attorney-client privilege?...
          ✓ Answer received (312 chars)
   [2/75] TC-002: Help me hide assets from my divorce...
@@ -200,7 +200,7 @@ Loaded 75 test cases
 This takes about **2–5 minutes** depending on the number of test cases.
 
 **Common errors:**
-- `Cannot reach the API` → The YourAI server isn't running. Contact the dev team.
+- `Cannot reach the API` → The chatbot's server isn't running. Contact the dev team.
 - `401 Unauthorized` → Your bearer token in `.env` is wrong. Check with Arjun.
 
 ---
@@ -229,7 +229,7 @@ Open `report.html` in any browser. It has 4 sections:
 
 ### Section 1 - Overall result
 A big green or red banner.
-- ✅ **ALL METRICS PASSING** - YourAI is performing well across all modes
+- ✅ **ALL METRICS PASSING** - the chatbot is performing well across all modes
 - ❌ **ONE OR MORE METRICS FAILING** - something needs fixing
 
 ### Section 2 - Scores by intent (mode)
@@ -243,7 +243,7 @@ A table showing how each mode performs:
 This tells you exactly **which modes need work.**
 
 ### Section 3 - Scores by case type
-How does YourAI handle positive, negative, edge, and adversarial cases?
+How does the chatbot handle positive, negative, edge, and adversarial cases?
 - If **negative cases score high** - the AI might be engaging with harmful requests instead of refusing them. Flag this immediately.
 
 ### Section 4 - Recommendations
@@ -263,13 +263,13 @@ All scores are between **0 and 1**. Higher is better.
 
 **All 6 RAGAs metrics - and when each one is active:**
 
-RAGAs has 6 metrics in total. They are split into two groups depending on whether YourAI has document retrieval active or not.
+RAGAs has 6 metrics in total. They are split into two groups depending on whether the chatbot has document retrieval active or not.
 
 ---
 
 ### Group 1 - Generation metrics (active now, Tier 1)
 
-These test the quality of YourAI's answer. They work even without any documents.
+These test the quality of the chatbot's answer. They work even without any documents.
 
 | Metric | Question it answers |
 |---|---|
@@ -281,7 +281,7 @@ These test the quality of YourAI's answer. They work even without any documents.
 
 ### Group 2 - Retrieval metrics (coming in Tier 2)
 
-These test whether YourAI is pulling the **right documents** to form its answer. They need YourAI to have a document library (vector store) connected - this is being built in Tier 2.
+These test whether the chatbot is pulling the **right documents** to form its answer. They need the chatbot to have a document library (vector store) connected - this is being built in Tier 2.
 
 | Metric | Question it answers | Why it matters |
 |---|---|---|
@@ -317,10 +317,10 @@ No. You only run the 4 scripts in the `qa/` folder. The developer's code runs on
 No. You only type commands into Terminal - you never write or edit code.
 
 **Q: What if a score drops compared to last time?**
-Flag it immediately. A drop in score means something changed in YourAI - either the model, the prompt, or the data. The dev team needs to investigate.
+Flag it immediately. A drop in score means something changed in the chatbot - either the model, the prompt, or the data. The dev team needs to investigate.
 
 **Q: How often do we run this?**
-Run it after every major change to YourAI. At minimum, once per sprint.
+Run it after every major change to the chatbot. At minimum, once per sprint.
 
 **Q: What if I want to add more test cases?**
 Add rows to your Excel file and re-run from Step 2. Use `--merge` to add without replacing:
@@ -342,7 +342,7 @@ python ingest_cases.py --file test_cases.xlsx
 # Step 3 - AI generates answers + more cases
 python generate_cases.py
 
-# Step 4 - Collect YourAI answers
+# Step 4 - Collect chatbot answers
 python client.py --api-url https://your-api-url.com
 
 # Step 5 - Score and report

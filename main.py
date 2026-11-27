@@ -1,6 +1,6 @@
 """
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  main.py - The YourAI RAGAs API Server                                      ║
+║  main.py - The Chatbot Evaluation API Server                                ║
 ║                                                                              ║
 ║  WHAT THIS FILE IS:                                                          ║
 ║  This is the SERVER. It runs on a machine and waits for the QA team's       ║
@@ -132,8 +132,8 @@ log.info(
 # title/description/version appear in the auto-generated docs at /docs
 
 app = FastAPI(
-    title="YourAI RAGAs API",
-    description="Bespoke wrapper exposing the YourAI chat agent for QA evaluation.",
+    title="Chatbot Evaluation API",
+    description="Mock LLM-wrapper server and QA evaluation endpoints for testing any chat assistant.",
     version="0.1.0",
 )
 
@@ -221,7 +221,7 @@ class QueryRequest(BaseModel):
     # Required. If missing, FastAPI automatically returns a 422 error.
 
     intent: str = "General Chat"
-    # Which YourAI mode is being tested.
+    # Which intent/mode is being tested.
     # Default = "General Chat" if not specified.
     # Values: "General Chat", "Legal Q&A", "Legal Research",
     #         "Case Law Analysis", "Find Document", "Clause Analysis", "Clause Comparison"
@@ -466,10 +466,10 @@ def call_pwa_api(
     """
     import requests
 
-    from yourai_chat.exceptions import YourAIAuthError, YourAINetworkError, YourAIResponseError
-    from yourai_pwa.auth import login_with_credentials
-    from yourai_pwa.client import YourAIPWAClient
-    from yourai_pwa.config import build_pwa_config
+    from chat_api.exceptions import ChatAPIAuthError, ChatAPINetworkError, ChatAPIResponseError
+    from pwa.auth import login_with_credentials
+    from pwa.client import PWAClient
+    from pwa.config import build_pwa_config
 
     try:
         pwa_config = build_pwa_config(
@@ -487,7 +487,7 @@ def call_pwa_api(
         # a cache file shared across every request to this server. Skipping it means
         # this call always authenticates with exactly the credentials just submitted,
         # never a different user's (or the CLI's) previously cached session.
-        client = YourAIPWAClient(pwa_config, auto_login=False)
+        client = PWAClient(pwa_config, auto_login=False)
         login_with_credentials(client._session, pwa_config)
         intents = client.get_intents()
         wanted = (intent or "").strip().lower()
@@ -507,9 +507,9 @@ def call_pwa_api(
         )
     except HTTPException:
         raise
-    except YourAIAuthError as exc:
+    except ChatAPIAuthError as exc:
         raise HTTPException(status_code=401, detail=f"Target site rejected the login: {exc}")
-    except (YourAIResponseError, YourAINetworkError) as exc:
+    except (ChatAPIResponseError, ChatAPINetworkError) as exc:
         raise HTTPException(status_code=502, detail=f"Target site error: {exc}")
     except requests.exceptions.RequestException as exc:
         raise HTTPException(status_code=502, detail=f"Could not reach {pwa_config.base_url}: {exc}")

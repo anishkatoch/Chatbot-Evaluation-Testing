@@ -1,8 +1,8 @@
-from yourai_pwa.cookie_store import load_cached_cookies, save_cached_cookies
+from pwa.cookie_store import load_cached_cookies, save_cached_cookies
 
 
 def test_cookie_cache_roundtrip(tmp_path, monkeypatch):
-    import yourai_pwa.cookie_store as store
+    import pwa.cookie_store as store
 
     monkeypatch.setattr(store, "AUTH_CACHE_FILE", tmp_path / ".pwa_auth.json")
     base = "https://app-qa.yourai.com"

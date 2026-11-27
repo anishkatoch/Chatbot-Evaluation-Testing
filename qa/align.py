@@ -117,7 +117,7 @@ def align_results(results: list[dict], test_cases: list[dict] | None = None) -> 
         raise ValueError(
             f"results.json is missing {len(missing)} case(s): {', '.join(missing[:5])}"
             + (" …" if len(missing) > 5 else "")
-            + "\nRe-run: python qa/client.py --backend yourai"
+            + "\nRe-run: python qa/client.py --backend chat_api"
         )
 
     extra = set(res_by_id) - {tc["id"] for tc in test_cases if tc.get("id")}

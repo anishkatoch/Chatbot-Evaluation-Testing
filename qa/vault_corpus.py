@@ -8,9 +8,9 @@ import zipfile
 from pathlib import Path
 
 import app_config
-from yourai_chat.document_text import extract_text_from_bytes
-from yourai_pwa.client import YourAIPWAClient
-from yourai_pwa.vault import document_is_ready, infer_filename_from_url
+from chat_api.document_text import extract_text_from_bytes
+from pwa.client import PWAClient
+from pwa.vault import document_is_ready, infer_filename_from_url
 
 from qa.local_documents import DocumentContext
 
@@ -73,7 +73,7 @@ def cache_path_for_document(document_id: str) -> Path:
 
 
 def download_vault_document_text(
-    client: YourAIPWAClient,
+    client: PWAClient,
     vault_doc: dict,
     *,
     force_download: bool = False,
@@ -180,7 +180,7 @@ def build_combined_document_context(
 
 def load_document_context_from_session(
     session: dict,
-    client: YourAIPWAClient | None = None,
+    client: PWAClient | None = None,
 ) -> DocumentContext:
     """
     Resolve corpus for generate_cases from session.json.

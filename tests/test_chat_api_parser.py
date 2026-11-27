@@ -1,6 +1,6 @@
-"""Tests for YourAI response parser."""
+"""Tests for chat API response parser."""
 
-from yourai_chat.parser import parse_chat_response
+from chat_api.parser import parse_chat_response
 
 
 def test_parse_full_response():

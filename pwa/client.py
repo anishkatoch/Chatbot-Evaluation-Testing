@@ -1,4 +1,4 @@
-"""HTTP client for YourAI PWA QA API (cookie authentication)."""
+"""HTTP client for the PWA (cookie-authenticated web app) backend."""
 
 from __future__ import annotations
 
@@ -10,17 +10,17 @@ from typing import Any
 import requests
 
 import app_config
-from yourai_chat.exceptions import YourAIAuthError, YourAINetworkError, YourAIResponseError
-from yourai_pwa.auth import (
+from chat_api.exceptions import ChatAPIAuthError, ChatAPINetworkError, ChatAPIResponseError
+from pwa.auth import (
     _TRANSIENT_HTTP,
     clear_auth_cookies,
     ensure_authenticated,
     is_authenticated,
 )
-from yourai_pwa.config import PWAConfig, load_pwa_config
-from yourai_pwa.intents import parse_intents_response
-from yourai_pwa.response import normalize_chat_response
-from yourai_pwa.vault import (
+from pwa.config import PWAConfig, load_pwa_config
+from pwa.intents import parse_intents_response
+from pwa.response import normalize_chat_response
+from pwa.vault import (
     document_is_ready,
     parse_document_id_from_url,
     vault_folder_list_data,
@@ -33,7 +33,7 @@ log = logging.getLogger(__name__)
 _NO_AUTH_RETRY_PREFIXES = ("/auth/login", "/auth/verify-mfa", "/auth/refresh")
 
 
-class YourAIPWAClient:
+class PWAClient:
     """Cookie-authenticated client for PWA /api/v1 endpoints."""
 
     def __init__(self, config: PWAConfig | None = None, *, auto_login: bool = True) -> None:
@@ -41,7 +41,7 @@ class YourAIPWAClient:
         self._auto_login = auto_login
         self._session = requests.Session()
         if self.config.has_cookies:
-            from yourai_pwa.auth import apply_env_cookies
+            from pwa.auth import apply_env_cookies
 
             apply_env_cookies(self._session, self.config)
         if auto_login and not is_authenticated(self._session):
@@ -89,11 +89,11 @@ class YourAIPWAClient:
                     log.warning("%s timed out - retry %s/%s in %ss", path, attempt + 1, _transient_retry, delay)
                     time.sleep(delay)
                     continue
-                raise YourAINetworkError(
+                raise ChatAPINetworkError(
                     f"Request timed out after {self.config.timeout_seconds}s: {path}"
                 ) from e
             except requests.RequestException as e:
-                raise YourAINetworkError(str(e)) from e
+                raise ChatAPINetworkError(str(e)) from e
 
             last_response = response
             if response.status_code not in _TRANSIENT_HTTP or attempt >= _transient_retry:
@@ -127,14 +127,14 @@ class YourAIPWAClient:
                 )
 
         if response.status_code in (401, 403):
-            raise YourAIAuthError(
+            raise ChatAPIAuthError(
                 f"PWA authentication failed (HTTP {response.status_code}) on {path}. "
-                "Check YOURAI_PWA_LOGIN_* in .env or refresh cookies."
+                "Check PWA_LOGIN_* in .env or refresh cookies."
             )
 
         ok = expected_status if isinstance(expected_status, tuple) else (expected_status,)
         if response.status_code not in ok:
-            raise YourAIResponseError(
+            raise ChatAPIResponseError(
                 f"HTTP {response.status_code} on {path}: {response.text[:300]}"
             )
 
@@ -143,7 +143,7 @@ class YourAIPWAClient:
         try:
             body = response.json()
         except ValueError as e:
-            raise YourAIResponseError(f"Non-JSON response on {path}") from e
+            raise ChatAPIResponseError(f"Non-JSON response on {path}") from e
         return body if isinstance(body, dict) else {"data": body}
 
     def auth_me(self) -> dict[str, Any]:
@@ -156,7 +156,7 @@ class YourAIPWAClient:
         data = body.get("data") if isinstance(body.get("data"), dict) else body
         conversation_id = data.get("conversationId") or data.get("conversation_id")
         if not conversation_id:
-            raise YourAIResponseError(
+            raise ChatAPIResponseError(
                 f"conversations/start missing conversationId: {body!r:.200}"
             )
         return str(conversation_id)
@@ -193,7 +193,7 @@ class YourAIPWAClient:
         data = body.get("data") if isinstance(body.get("data"), dict) else body
         document_id = data.get("id") or data.get("documentId")
         if not document_id:
-            raise YourAIResponseError(f"vault/upload missing document id: {body!r:.200}")
+            raise ChatAPIResponseError(f"vault/upload missing document id: {body!r:.200}")
         return {
             "id": str(document_id),
             "name": data.get("name") or doc_name,
@@ -233,7 +233,7 @@ class YourAIPWAClient:
             )
             time.sleep(self.config.poll_interval_seconds)
 
-        raise YourAIResponseError(
+        raise ChatAPIResponseError(
             f"Document {document_id} not READY after {self.config.poll_max_attempts} polls. "
             f"Last state: {last}"
         )
@@ -256,7 +256,7 @@ class YourAIPWAClient:
         body = self._request("GET", f"/vault/{document_id}")
         data = body.get("data") if isinstance(body.get("data"), dict) else body
         if not isinstance(data, dict):
-            raise YourAIResponseError(f"GET /vault/{document_id} returned unexpected body")
+            raise ChatAPIResponseError(f"GET /vault/{document_id} returned unexpected body")
         return data
 
     def list_vault_folders(self) -> list[dict[str, Any]]:
@@ -269,9 +269,9 @@ class YourAIPWAClient:
         try:
             response = self._session.get(url, timeout=self.config.timeout_seconds)
         except requests.RequestException as e:
-            raise YourAINetworkError(f"Download failed for {url[:80]}: {e}") from e
+            raise ChatAPINetworkError(f"Download failed for {url[:80]}: {e}") from e
         if response.status_code != 200:
-            raise YourAIResponseError(
+            raise ChatAPIResponseError(
                 f"Download HTTP {response.status_code} for {url[:80]}: {response.text[:200]}"
             )
         return response.content
@@ -311,10 +311,10 @@ class YourAIPWAClient:
             if not doc:
                 try:
                     doc = self.get_vault_document(doc_id)
-                except YourAIResponseError:
+                except ChatAPIResponseError:
                     doc = None
             if not doc:
-                raise YourAIResponseError(f"Vault document not found: {doc_id}")
+                raise ChatAPIResponseError(f"Vault document not found: {doc_id}")
             if doc_id not in seen:
                 resolved.append(doc)
                 seen.add(doc_id)
@@ -326,7 +326,7 @@ class YourAIPWAClient:
                 if self._match_token(name, str(d.get("name") or ""))
             ]
             if not matches:
-                raise YourAIResponseError(f"Vault document name not found: {name!r}")
+                raise ChatAPIResponseError(f"Vault document name not found: {name!r}")
             if len(matches) > 1:
                 log.warning(
                     "Multiple vault documents match name %r - using first (id=%s)",
@@ -357,7 +357,7 @@ class YourAIPWAClient:
             for folder in folders:
                 if str(folder.get("id")) == fid:
                     return folder
-            raise YourAIResponseError(f"Vault folder not found: {fid}")
+            raise ChatAPIResponseError(f"Vault folder not found: {fid}")
 
         matches = [
             f
@@ -365,7 +365,7 @@ class YourAIPWAClient:
             if self._match_token(fname, str(f.get("name") or ""))
         ]
         if not matches:
-            raise YourAIResponseError(f"Vault folder name not found: {fname!r}")
+            raise ChatAPIResponseError(f"Vault folder name not found: {fname!r}")
         if len(matches) > 1:
             log.warning(
                 "Multiple vault folders match name %r - using first (id=%s)",

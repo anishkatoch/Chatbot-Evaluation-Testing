@@ -15,14 +15,14 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / ".env")
 
-from yourai_pwa.client import YourAIPWAClient
-from yourai_pwa.cookie_store import AUTH_CACHE_FILE
-from yourai_pwa.config import load_pwa_config
+from pwa.client import PWAClient
+from pwa.cookie_store import AUTH_CACHE_FILE
+from pwa.config import load_pwa_config
 
 
 def main() -> None:
     cfg = load_pwa_config()
-    client = YourAIPWAClient(cfg)
+    client = PWAClient(cfg)
     me = client.auth_me()
     print("✓ Login OK")
     print(f"  base_url : {client.config.base_url}")

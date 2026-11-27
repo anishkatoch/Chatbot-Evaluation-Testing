@@ -2,7 +2,7 @@
 Bootstrap a PWA QA session: API login → new chat → vault attach → intents.
 
 Prerequisites (.env):
-  YOURAI_PWA_LOGIN_EMAIL / YOURAI_PWA_LOGIN_PASSWORD / YOURAI_PWA_OTP_BYPASS
+  PWA_LOGIN_EMAIL / PWA_LOGIN_PASSWORD / PWA_OTP_BYPASS
   (or ya_access + ya_refresh cookies)
 
 Usage:
@@ -34,14 +34,14 @@ sys.path.insert(0, str(ROOT))
 load_dotenv(ROOT / ".env")
 
 from qa.session_store import save_session
-from yourai_pwa.bootstrap import bootstrap_qa_session, bootstrap_vault_session
-from yourai_pwa.vault import parse_comma_separated
+from pwa.bootstrap import bootstrap_qa_session, bootstrap_vault_session
+from pwa.vault import parse_comma_separated
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s  %(message)s")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Bootstrap YourAI PWA QA session.")
+    parser = argparse.ArgumentParser(description="Bootstrap PWA QA session.")
     parser.add_argument(
         "--mode",
         choices=["upload", "vault"],

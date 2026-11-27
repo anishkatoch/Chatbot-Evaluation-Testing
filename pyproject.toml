@@ -1,5 +1,5 @@
 [project]
-name = "yourai-ragas-api"
+name = "chatbot-eval-api"
 version = "0.1.0"
 description = "Add your description here"
 readme = "README.md"

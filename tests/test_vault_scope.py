@@ -1,6 +1,6 @@
 """Tests for YourVault helpers and scope resolution."""
 
-from yourai_pwa.vault import (
+from pwa.vault import (
     parse_comma_separated,
     parse_document_id_from_url,
 )

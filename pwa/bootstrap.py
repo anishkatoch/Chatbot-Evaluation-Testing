@@ -7,10 +7,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from yourai_pwa.client import YourAIPWAClient
-from yourai_pwa.config import PWAConfig, load_pwa_config
-from yourai_pwa.intents import intent_by_key
-from yourai_pwa.vault import document_is_ready
+from pwa.client import PWAClient
+from pwa.config import PWAConfig, load_pwa_config
+from pwa.intents import intent_by_key
+from pwa.vault import document_is_ready
 
 log = logging.getLogger(__name__)
 
@@ -54,7 +54,7 @@ def bootstrap_qa_session(
       auth/me → conversations/start → intents → upload → poll → scope (single doc)
     """
     config = config or load_pwa_config()
-    client = YourAIPWAClient(config)
+    client = PWAClient(config)
     doc_path = Path(document_path).expanduser().resolve()
 
     log.info("Phase 1: auth + conversation bootstrap")
@@ -129,7 +129,7 @@ def bootstrap_vault_session(
     )
 
     config = config or load_pwa_config()
-    client = YourAIPWAClient(config)
+    client = PWAClient(config)
 
     log.info("Phase 1: auth + conversation bootstrap")
     me = client.auth_me()

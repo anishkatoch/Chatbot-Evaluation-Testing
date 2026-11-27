@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 ╔══════════════════════════════════════════════════════════════════════════════╗
-║  run_full_pipeline.py - Run the FULL YourAI QA flow from ONE place          ║
+║  run_full_pipeline.py - Run the FULL chatbot QA flow from ONE place         ║
 ╠══════════════════════════════════════════════════════════════════════════════╣
 ║                                                                              ║
 ║  HOW TO USE                                                                  ║
@@ -18,7 +18,7 @@
 ║  ───────────────────────────────────                                         ║
 ║  PWA QA (app-qa.yourai.com):                                                 ║
 ║    config.yaml: api_backend: pwa, pwa_base_url                               ║
-║    .env: YOURAI_PWA_LOGIN_EMAIL/PASSWORD, YOURAI_PWA_OTP_BYPASS              ║
+║    .env: PWA_LOGIN_EMAIL/PASSWORD, PWA_OTP_BYPASS              ║
 ║                                                                              ║
 ║  PIPELINE STEPS (in order)                                                   ║
 ║  ─────────────────────────                                                   ║
@@ -112,7 +112,7 @@ LIMIT: int | None = 11
 
 # API backend for collecting answers (Step 5).
 #   "pwa"    → QA PWA with cookies + session.json (recommended)
-#   "yourai" → dev M2M API
+#   "chat_api" → M2M API
 #   "mock"   → local main.py mock server
 BACKEND = "pwa"
 
@@ -299,7 +299,7 @@ def _preflight(limit: int | None, *, root: Path = ROOT) -> None:
                 if not profile and BOOTSTRAP_MODE == "upload" and doc.is_file():
                     # Estimate from local file before Step 4 runs
                     try:
-                        from yourai_chat.document_text import extract_text_from_bytes
+                        from chat_api.document_text import extract_text_from_bytes
 
                         raw = doc.read_bytes()
                         text = extract_text_from_bytes(raw, doc.suffix)
@@ -460,7 +460,7 @@ def build_pipeline_commands(limit: int | None, *, root: Path = ROOT) -> list[tup
                 cmd.append("--fresh-conversation-per-case")
             else:
                 cmd.append("--reuse-session-conversation")
-        steps.append((n, f"Collect YourAI answers (client.py --backend {BACKEND})", cmd))
+        steps.append((n, f"Collect chatbot answers (client.py --backend {BACKEND})", cmd))
 
     if RUN_STEP_6_RAGAS_EVAL:
         n += 1
@@ -479,7 +479,7 @@ def build_pipeline_commands(limit: int | None, *, root: Path = ROOT) -> list[tup
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Run the full YourAI QA pipeline from one script.",
+        description="Run the full chatbot QA pipeline from one script.",
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""
 Individual commands (for manual runs):
@@ -515,7 +515,7 @@ Individual commands (for manual runs):
 
     limit = args.limit if args.limit is not None else LIMIT
 
-    print("YourAI QA - full pipeline")
+    print("Chatbot QA - full pipeline")
     print(f"  Project root : {ROOT}")
     print(f"  Backend      : {BACKEND}")
     print(f"  Case limit   : {limit if limit else 'ALL'}")

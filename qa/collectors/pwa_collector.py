@@ -1,4 +1,4 @@
-"""Collect answers via YourAI PWA QA API using qa/session.json."""
+"""Collect answers via the PWA (cookie-authenticated web app) backend using qa/session.json."""
 
 from __future__ import annotations
 
@@ -13,10 +13,10 @@ if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
 import app_config
-from yourai_chat.exceptions import YourAIAuthError, YourAIChatError, YourAIResponseError
-from yourai_chat.parser import parse_chat_response
-from yourai_pwa.client import YourAIPWAClient
-from yourai_pwa.config import PWAConfig, load_pwa_config
+from chat_api.exceptions import ChatAPIAuthError, ChatAPIError, ChatAPIResponseError
+from chat_api.parser import parse_chat_response
+from pwa.client import PWAClient
+from pwa.config import PWAConfig, load_pwa_config
 
 from qa.collectors.base import build_result_row
 from qa.session_store import get_session_scope, load_session, resolve_intent_id
@@ -35,7 +35,7 @@ def collect_with_pwa_api(
 ) -> list[dict[str, Any]]:
     session = load_session(session_path)
     config = load_pwa_config()
-    client = YourAIPWAClient(config)
+    client = PWAClient(config)
 
     scope = get_session_scope(session)
     document_ids = scope["document_ids"]
@@ -43,7 +43,7 @@ def collect_with_pwa_api(
     primary_document_id = scope.get("primary_document_id") or (document_ids[0] if document_ids else "")
 
     if not document_ids and not folder_id:
-        raise YourAIResponseError(
+        raise ChatAPIResponseError(
             "session.json has no vault attachment - run bootstrap_session.py "
             "(upload or vault pick)."
         )
@@ -69,7 +69,7 @@ def collect_with_pwa_api(
 
         intent_id = resolve_intent_id(session, tc)
         if not intent_id:
-            raise YourAIResponseError(
+            raise ChatAPIResponseError(
                 f"{tc.get('id')}: no platform intent_id - run bootstrap_session.py and "
                 "set intent/intent_key on the test case."
             )
@@ -124,7 +124,7 @@ def collect_with_pwa_api(
             results.append(row)
             print(f"        ✓ Answer received ({len(row['answer'])} chars, {latency_ms:.0f}ms)")
 
-        except YourAIAuthError as e:
+        except ChatAPIAuthError as e:
             results.append(
                 build_result_row(
                     tc,
@@ -134,7 +134,7 @@ def collect_with_pwa_api(
             )
             print(f"        ✗ Auth error: {e}")
 
-        except (YourAIChatError, YourAIResponseError) as e:
+        except (ChatAPIError, ChatAPIResponseError) as e:
             results.append(
                 build_result_row(
                     tc,

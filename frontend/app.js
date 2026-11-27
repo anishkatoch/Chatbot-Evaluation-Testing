@@ -1,7 +1,7 @@
 "use strict";
 
 /* ===================== Theme ===================== */
-const THEME_KEY = "yourai-ragas-theme";
+const THEME_KEY = "chatbot-eval-theme";
 
 function initTheme() {
   const saved = safeGet(THEME_KEY);
@@ -34,7 +34,7 @@ function safeSet(key, value) {
  * and Check an Answer tabs. Saved only in this browser's localStorage, exactly
  * like the existing Access Key field - never written to this app's own server.
  */
-const TARGET_SETTINGS_KEY = "yourai-ragas-target-settings";
+const TARGET_SETTINGS_KEY = "chatbot-eval-target-settings";
 
 function getTargetSettings() {
   try {
@@ -191,8 +191,8 @@ checkHealth();
 setInterval(checkHealth, 30000);
 
 /* ===================== API Tester ===================== */
-const TOKEN_KEY = "yourai-ragas-token";
-const API_URL_KEY = "yourai-ragas-tester-api-url";
+const TOKEN_KEY = "chatbot-eval-token";
+const API_URL_KEY = "chatbot-eval-tester-api-url";
 const DEFAULT_ENDPOINT = "/v1/query";
 
 const testerApiUrlInput = document.getElementById("tester-api-url");

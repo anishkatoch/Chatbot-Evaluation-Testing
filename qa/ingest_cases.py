@@ -402,5 +402,5 @@ print(
     "\nIf qa/results/results.json already exists, refresh it so questions match these ids:"
 )
 print("  python qa/client.py --align-only    # metadata only")
-print("  python qa/client.py --backend yourai  # new API answers")
+print("  python qa/client.py --backend chat_api  # new API answers")
 print(f"\nNext step: run  python generate_cases.py  to let AI fill in correct answers.")

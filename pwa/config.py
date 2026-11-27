@@ -1,4 +1,4 @@
-"""Configuration for YourAI PWA QA environment."""
+"""Configuration for the PWA (cookie-authenticated web app) backend."""
 
 from __future__ import annotations
 
@@ -47,11 +47,11 @@ def load_pwa_config() -> PWAConfig:
     Auth: either login credentials (recommended) or prefilled ya_access/ya_refresh cookies.
     """
     base_url = str(app_config.get("pwa_base_url", DEFAULT_QA_BASE_URL) or DEFAULT_QA_BASE_URL).strip()
-    login_email = (os.getenv("YOURAI_PWA_LOGIN_EMAIL") or "").strip()
-    login_password = (os.getenv("YOURAI_PWA_LOGIN_PASSWORD") or "").strip()
-    login_otp = (os.getenv("YOURAI_PWA_OTP_BYPASS") or os.getenv("YOURAI_PWA_LOGIN_OTP") or "").strip()
-    ya_access = (os.getenv("YOURAI_PWA_YA_ACCESS") or "").strip()
-    ya_refresh = (os.getenv("YOURAI_PWA_YA_REFRESH") or "").strip()
+    login_email = (os.getenv("PWA_LOGIN_EMAIL") or "").strip()
+    login_password = (os.getenv("PWA_LOGIN_PASSWORD") or "").strip()
+    login_otp = (os.getenv("PWA_OTP_BYPASS") or os.getenv("PWA_LOGIN_OTP") or "").strip()
+    ya_access = (os.getenv("PWA_YA_ACCESS") or "").strip()
+    ya_refresh = (os.getenv("PWA_YA_REFRESH") or "").strip()
 
     cfg = PWAConfig(
         base_url=base_url,
@@ -69,9 +69,9 @@ def load_pwa_config() -> PWAConfig:
     if not cfg.has_credentials and not cfg.has_cookies:
         raise RuntimeError(
             "PWA auth not configured. Add to .env either:\n"
-            "  YOURAI_PWA_LOGIN_EMAIL / YOURAI_PWA_LOGIN_PASSWORD / YOURAI_PWA_OTP_BYPASS\n"
+            "  PWA_LOGIN_EMAIL / PWA_LOGIN_PASSWORD / PWA_OTP_BYPASS\n"
             "or:\n"
-            "  YOURAI_PWA_YA_ACCESS / YOURAI_PWA_YA_REFRESH (manual cookies)"
+            "  PWA_YA_ACCESS / PWA_YA_REFRESH (manual cookies)"
         )
     return cfg
 

@@ -1,18 +1,18 @@
-"""Tests for YourAI HTTP client (mocked)."""
+"""Tests for chat API HTTP client (mocked)."""
 
 from unittest.mock import MagicMock, patch
 
 import pytest
 import requests
 
-from yourai_chat.client import YourAIChatClient
-from yourai_chat.config import YourAIConfig
-from yourai_chat.exceptions import YourAIAuthError, YourAINetworkError, YourAIResponseError
+from chat_api.client import ChatAPIClient
+from chat_api.config import ChatAPIConfig
+from chat_api.exceptions import ChatAPIAuthError, ChatAPINetworkError, ChatAPIResponseError
 
 
 @pytest.fixture
-def config() -> YourAIConfig:
-    return YourAIConfig(
+def config() -> ChatAPIConfig:
+    return ChatAPIConfig(
         base_url="https://ai-dev.yourai.com",
         client_id="dev-client-id",
         client_secret="dev-client-secret",
@@ -27,11 +27,11 @@ def config() -> YourAIConfig:
 
 
 @pytest.fixture
-def client(config: YourAIConfig) -> YourAIChatClient:
-    return YourAIChatClient(config=config)
+def client(config: ChatAPIConfig) -> ChatAPIClient:
+    return ChatAPIClient(config=config)
 
 
-def test_build_payload_shared_conversation_new_message_ids(client: YourAIChatClient):
+def test_build_payload_shared_conversation_new_message_ids(client: ChatAPIClient):
     p1 = client.build_payload(message="Hello", intent_id="intent-1")
     p2 = client.build_payload(message="Follow-up", intent_id="intent-1")
     assert p1["org_id"] == "org-uuid"
@@ -44,7 +44,7 @@ def test_build_payload_shared_conversation_new_message_ids(client: YourAIChatCli
     assert p1["message_id"] != p2["message_id"]
 
 
-def test_headers_no_secrets_in_payload(client: YourAIChatClient):
+def test_headers_no_secrets_in_payload(client: ChatAPIClient):
     headers = client._headers()
     assert headers["X-Client-ID"] == "dev-client-id"
     assert headers["X-Client-Secret"] == "dev-client-secret"
@@ -53,7 +53,7 @@ def test_headers_no_secrets_in_payload(client: YourAIChatClient):
 
 
 @patch.object(requests.Session, "post")
-def test_respond_success(mock_post: MagicMock, client: YourAIChatClient):
+def test_respond_success(mock_post: MagicMock, client: ChatAPIClient):
     mock_resp = MagicMock()
     mock_resp.status_code = 200
     mock_resp.ok = True
@@ -69,33 +69,33 @@ def test_respond_success(mock_post: MagicMock, client: YourAIChatClient):
 
 
 @patch.object(requests.Session, "post")
-def test_auth_failure_no_retry(mock_post: MagicMock, client: YourAIChatClient):
+def test_auth_failure_no_retry(mock_post: MagicMock, client: ChatAPIClient):
     mock_resp = MagicMock()
     mock_resp.status_code = 401
     mock_resp.ok = False
     mock_resp.text = "Unauthorized"
     mock_post.return_value = mock_resp
 
-    with pytest.raises(YourAIAuthError):
+    with pytest.raises(ChatAPIAuthError):
         client.respond(message="Hi")
     assert mock_post.call_count == 1
 
 
 @patch.object(requests.Session, "post")
-def test_timeout_retries(mock_post: MagicMock, client: YourAIChatClient):
+def test_timeout_retries(mock_post: MagicMock, client: ChatAPIClient):
     mock_post.side_effect = requests.Timeout("timed out")
-    with pytest.raises(YourAINetworkError):
+    with pytest.raises(ChatAPINetworkError):
         client.respond(message="Hi")
     assert mock_post.call_count == 3
 
 
 @patch.object(requests.Session, "post")
-def test_malformed_json(mock_post: MagicMock, client: YourAIChatClient):
+def test_malformed_json(mock_post: MagicMock, client: ChatAPIClient):
     mock_resp = MagicMock()
     mock_resp.status_code = 200
     mock_resp.ok = True
     mock_resp.json.side_effect = ValueError("not json")
     mock_post.return_value = mock_resp
 
-    with pytest.raises(YourAIResponseError):
+    with pytest.raises(ChatAPIResponseError):
         client.respond(message="Hi")

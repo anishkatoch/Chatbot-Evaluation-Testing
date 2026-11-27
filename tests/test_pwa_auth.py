@@ -1,6 +1,6 @@
 import time
 
-from yourai_pwa.auth import _access_token_valid, _jwt_exp
+from pwa.auth import _access_token_valid, _jwt_exp
 
 
 def test_jwt_exp_decodes():

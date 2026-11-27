@@ -21,11 +21,11 @@ default_retrieval_mode: hybrid
 run_eval_max_cases: 10
 
 # ── Mock backend (api_backend: mock) ─────────────────────────────────────────
-# mock | yourai | pwa - picks the collector client.py / main.py use
+# mock | chat_api | pwa - picks the collector client.py / main.py use
 api_backend: pwa
 mock_api_url: http://127.0.0.1:8001
 
-# ── YourAI PWA QA (api_backend: pwa) ─────────────────────────────────────────
+# ── PWA backend: cookie-authenticated web app (api_backend: pwa) ────────────
 # Login/password/OTP credentials stay in .env - this is just the target + timing.
 pwa_base_url: https://app-qa.yourai.com
 pwa_timeout_seconds: 120
@@ -37,15 +37,15 @@ pwa_request_retries: 2
 pwa_fresh_conversation_per_case: true
 pwa_collect_sleep: 2
 
-# ── YourAI dev M2M Chat API (api_backend: yourai) ────────────────────────────
+# ── Chat API backend: client-credentials / M2M (api_backend: chat_api) ──────
 # Client ID/secret stay in .env - this is just the target + IDs.
-yourai_base_url: https://ai-dev.yourai.com
-yourai_org_id: 62476452-b0fa-43f9-87cc-7839d6e504bd
-yourai_user_id: 476dfdf4-36b2-4717-ac86-5d96b1892761
-yourai_conversation_id: 575272df-3427-43ce-a4d0-d8ffb2b97b5b
-yourai_timeout_seconds: 60
-yourai_max_retries: 3
-yourai_retry_backoff_seconds: 1.0
+chat_api_base_url: https://ai-dev.yourai.com
+chat_api_org_id: 62476452-b0fa-43f9-87cc-7839d6e504bd
+chat_api_user_id: 476dfdf4-36b2-4717-ac86-5d96b1892761
+chat_api_conversation_id: 575272df-3427-43ce-a4d0-d8ffb2b97b5b
+chat_api_timeout_seconds: 60
+chat_api_max_retries: 3
+chat_api_retry_backoff_seconds: 1.0
 
 # ── QA pipeline outputs & fixture documents ──────────────────────────────────
 # Leave qa_results_dir blank to use qa/results (default).

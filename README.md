@@ -1,11 +1,11 @@
-# YourAI RAGAs API
+# Chatbot Evaluation API
 
-A FastAPI server and QA evaluation pipeline for testing the quality of **YourAI**, a legal AI assistant for US law firms. It scores YourAI's answers using [RAGAs](https://github.com/explodinggradients/ragas) and [DeepEval](https://github.com/confident-ai/deepeval) metrics, so the team can measure answer quality objectively instead of eyeballing transcripts.
+A FastAPI server and QA evaluation pipeline for testing the quality of any chat assistant's answers. It scores answers using [RAGAs](https://github.com/explodinggradients/ragas) and [DeepEval](https://github.com/confident-ai/deepeval) metrics, so a team can measure answer quality objectively instead of eyeballing transcripts. The examples below use a legal assistant, but the pipeline is domain-agnostic - point it at any chatbot's API.
 
 The repo has three pieces that work together:
 
-1. **`main.py`** - a small FastAPI server that wraps an LLM (OpenAI, Gemini, or OpenRouter) behind a bearer-token-protected `/v1/query` endpoint, standing in for the real YourAI API during local testing.
-2. **`qa/`** - the evaluation pipeline: turn an Excel sheet of questions into scored test cases against a real or mock YourAI backend.
+1. **`main.py`** - a small FastAPI server that wraps an LLM (OpenAI, Gemini, or OpenRouter) behind a bearer-token-protected `/v1/query` endpoint, standing in for a real target chatbot's API during local testing.
+2. **`qa/`** - the evaluation pipeline: turn an Excel sheet of questions into scored test cases against a real or mock chatbot backend.
 3. **`frontend/`** - a bundled single-page web console (served by `main.py` at `/`) with four tabs: **Ask a Question** (API tester), **Check an Answer** (run a single live evaluation), **Test Results** (dashboard over the pipeline's output), and **Settings** (choose which assistant/site those first two tabs talk to).
 
 ---
@@ -35,7 +35,7 @@ qa/test_cases.json  <-------------------+
         |  qa/generate_cases.py         |  (optional: AI fills ground_truth
         v                               |   + generates more cases)
 qa/test_cases.json (enriched)  ---------+
-        |  qa/client.py  (calls the API: mock | yourai | pwa backend)
+        |  qa/client.py  (calls the API: mock | chat_api | pwa backend)
         v
 qa/results/results.json
         |  qa/run_eval.py  (RAGAs + DeepEval judge an LLM scores every case)
@@ -48,8 +48,8 @@ The API backend is selected per run with `api_backend` in `config.yaml` (or `--b
 | Backend | What it calls | When to use it |
 |---|---|---|
 | `mock` | `main.py`, run locally on `127.0.0.1:8001` | Local development, testing the pipeline itself |
-| `yourai` | YourAI's dev machine-to-machine Chat API | Evaluating a real YourAI deployment |
-| `pwa` | The YourAI QA web app (cookie-based login) | Evaluating through the same UI a user would use |
+| `chat_api` | A machine-to-machine (client-credentials) Chat API | Evaluating a real chatbot deployment directly |
+| `pwa` | A cookie-authenticated web app login flow | Evaluating through the same UI a user would use |
 
 ---
 
@@ -107,9 +107,9 @@ Settings are split in two, by sensitivity:
   openai_model: gpt-4o-mini
   default_retrieval_mode: hybrid
   run_eval_max_cases: 10        # score only the first N cases (blank/0 = all)
-  api_backend: pwa              # mock | yourai | pwa
+  api_backend: pwa              # mock | chat_api | pwa
   pwa_base_url: https://app-qa.yourai.com
-  yourai_base_url: https://ai-dev.yourai.com
+  chat_api_base_url: https://ai-dev.yourai.com
   # ...and the rest: timeouts, retries, polling, result/document dirs,
   # Gemini/OpenRouter model + embedding settings. See config.yaml itself.
   ```
@@ -119,8 +119,8 @@ Key groups in `.env.example`:
 | Section | Purpose |
 |---|---|
 | `API_BEARER_TOKEN` | Bearer token `main.py` checks and the `mock` backend sends |
-| `YOURAI_PWA_LOGIN_*` / `YOURAI_PWA_YA_*` | Login credentials (or cookie fallback) for the `pwa` backend (QA web app) |
-| `YOURAI_CLIENT_ID` / `YOURAI_CLIENT_SECRET` | Credentials for the `yourai` M2M Chat API backend |
+| `PWA_LOGIN_*` / `PWA_YA_*` | Login credentials (or cookie fallback) for the `pwa` backend (cookie-authenticated web app) |
+| `CHAT_API_CLIENT_ID` / `CHAT_API_CLIENT_SECRET` | Credentials for the `chat_api` M2M backend |
 | `OPENAI_API_KEY` / `GEMINI_API_KEY` / `OPENROUTER_API_KEY` | Credentials for whichever provider `config.yaml`'s `llm_provider` selects |
 
 See the comments in [`.env.example`](.env.example) for every secret variable, and in [`config.yaml`](config.yaml) for every non-secret setting.
@@ -131,7 +131,7 @@ Testing against a different site/account per person, without editing either file
 
 ## Running the mock API server
 
-`main.py` is a stand-in for a real YourAI deployment: a single `/v1/query` endpoint protected by a bearer token, backed by whichever LLM provider is configured.
+`main.py` is a stand-in for a real target chatbot deployment: a single `/v1/query` endpoint protected by a bearer token, backed by whichever LLM provider is configured.
 
 ```bash
 uv run uvicorn main:app --host 127.0.0.1 --port 8001
@@ -151,7 +151,7 @@ All pipeline scripts live in `qa/` and are run from there unless noted.
 
 ### 1. Write test questions
 
-Create an Excel file (or `.docx`) with columns `question`, `case_type`, `intent`, and optionally `document_file` (see [`documents/README.md`](documents/README.md) for grounding questions in a real document). Four case types are used throughout: `positive`, `negative`, `edge`, `adversarial`, across YourAI's seven intents (General Chat, Legal Q&A, Legal Research, Case Law Analysis, Find Document, Clause Analysis, Clause Comparison).
+Create an Excel file (or `.docx`) with columns `question`, `case_type`, `intent`, and optionally `document_file` (see [`documents/README.md`](documents/README.md) for grounding questions in a real document). Four case types are used throughout: `positive`, `negative`, `edge`, `adversarial`, across however many intents the target assistant has (the example in this repo uses a legal assistant's seven: General Chat, Legal Q&A, Legal Research, Case Law Analysis, Find Document, Clause Analysis, Clause Comparison).
 
 ### 2. Import it
 
@@ -173,9 +173,9 @@ Uses the configured LLM to fill empty `ground_truth` fields and optionally gener
 ### 4. Collect answers
 
 ```bash
-python client.py --backend mock      # against main.py on mock_api_url
-python client.py --backend yourai    # against the real YourAI M2M API
-python client.py --backend pwa       # against the YourAI QA web app
+python client.py --backend mock       # against main.py on mock_api_url
+python client.py --backend chat_api   # against the real M2M Chat API
+python client.py --backend pwa        # against the cookie-authenticated web app
 ```
 
 Saves every question/answer pair to `qa/results/results.json`. For the `pwa` backend, run `python bootstrap_session.py --document documents/CaseFile.docx` first to log in, open a chat, upload the document, and fetch intents into `qa/session.json`.
@@ -199,7 +199,7 @@ A non-technical walkthrough of this same flow, written for a QA team with no cod
 - **Ask a Question** - send a single question to any API (this server's own `/v1/query`, or a different URL) and see the raw answer, useful for manually poking at a backend.
 - **Check an Answer** - run one question through an API (or type an answer manually) and score it immediately with the same RAGAs/DeepEval metrics `run_eval.py` uses, without running the full pipeline. Saved to `qa/results/live_cases.json`, separate from the CLI pipeline's output so the two never overwrite each other.
 - **Test Results** - a dashboard over `qa/results/results.json` and `qa/results/scores.csv`, plus a status pill showing which LLM provider/model is active, server uptime, and whether result/score files exist.
-- **Settings** - chooses how the two tabs above reach the assistant being tested: either a **direct API call** (bearer token, the "Which assistant to test" + "Access Key" fields already on those tabs), or **login with an account** (site base URL + login email/password + one-time/bypass code - a cookie-session login flow, generalized so it works against any site using the same login-then-chat pattern, not just YourAI). Everything on the Settings tab is saved only in that browser's `localStorage`; it is never written to this server's `.env` or seen by anyone else who opens the console. When "login with an account" is selected, the server performs a fresh login with exactly the submitted credentials for that one request (via `main.py`'s `call_pwa_api`) - it does not reuse or depend on another user's session.
+- **Settings** - chooses how the two tabs above reach the assistant being tested: either a **direct API call** (bearer token, the "Which assistant to test" + "Access Key" fields already on those tabs), or **login with an account** (site base URL + login email/password + one-time/bypass code - a cookie-session login flow, generalized so it works against any site using the same login-then-chat pattern). Everything on the Settings tab is saved only in that browser's `localStorage`; it is never written to this server's `.env` or seen by anyone else who opens the console. When "login with an account" is selected, the server performs a fresh login with exactly the submitted credentials for that one request (via `main.py`'s `call_pwa_api`) - it does not reuse or depend on another user's session.
 
 ---
 
@@ -229,7 +229,7 @@ frontend/                  Bundled web console (static HTML/CSS/JS)
 qa/                         Evaluation pipeline scripts
   ingest_cases.py           Excel/docx -> test_cases.json
   generate_cases.py         AI-generated ground truth + extra cases
-  client.py                 Collects answers (mock | yourai | pwa backends)
+  client.py                 Collects answers (mock | chat_api | pwa backends)
   collectors/               One collector implementation per backend
   run_eval.py                RAGAs + DeepEval scoring -> scores.csv + report.html
   bootstrap_session.py       Logs into the PWA backend, opens a chat, uploads a document
@@ -237,8 +237,8 @@ qa/                         Evaluation pipeline scripts
   live_eval.py / live_store.py  Powers the console's "Check an Answer" tab
   QA_GUIDE.md                 Non-technical pipeline walkthrough for a QA team
 documents/                  Local document fixtures for corpus-grounded test cases (gitignored; see documents/README.md)
-yourai_pwa/                 Client for the YourAI QA web app (PWA) backend
-yourai_chat/                Client for the YourAI M2M Chat API backend
+pwa/                      Client for the cookie-authenticated web app (PWA) backend
+chat_api/                 Client for the client-credentials / M2M Chat API backend
 validators/                 Rule-based response validators (used alongside RAGAs scores)
 tests/                      Unit tests (pytest)
 ```

@@ -2,8 +2,8 @@
 Load QA fixture documents from a local folder (PDF, DOCX, TXT).
 
 Used by generate_cases.py for corpus-grounded questions and ground_truth.
-YourAI chat eval still uses documents attached to the conversation in the product;
-manifest.json links local files to YourAI document_id for expected_doc_id checks.
+Chat API eval still uses documents attached to the conversation in the product;
+manifest.json links local files to the target's document_id for expected_doc_id checks.
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import app_config
-from yourai_chat.document_text import extract_text_from_bytes
+from chat_api.document_text import extract_text_from_bytes
 
 log = logging.getLogger(__name__)
 
@@ -51,7 +51,7 @@ class LocalDocumentStore:
     """
     Read files from documents_dir in config.yaml (default: project documents/).
 
-    Optional manifest.json maps YourAI document_id → filename:
+    Optional manifest.json maps the target's document_id → filename:
       {"3b0d30b1-...": "CaseFile.pdf"}
     """
 

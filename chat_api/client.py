@@ -1,7 +1,7 @@
 """
-HTTP client for YourAI Chat API.
+HTTP client for the chat API backend (client-credentials / M2M).
 
-POST {YOURAI_BASE_URL}/api/v1/chat/respond
+POST {base_url}/api/v1/chat/respond - base_url comes from chat_api_base_url in config.yaml.
 """
 
 from __future__ import annotations
@@ -14,11 +14,11 @@ from typing import Any
 import requests
 from requests import Response
 
-from yourai_chat.config import YourAIConfig, load_config
-from yourai_chat.exceptions import (
-    YourAIAuthError,
-    YourAINetworkError,
-    YourAIResponseError,
+from chat_api.config import ChatAPIConfig, load_config
+from chat_api.exceptions import (
+    ChatAPIAuthError,
+    ChatAPINetworkError,
+    ChatAPIResponseError,
 )
 
 log = logging.getLogger(__name__)
@@ -26,10 +26,10 @@ log = logging.getLogger(__name__)
 _RETRYABLE_STATUS = {408, 429, 500, 502, 503, 504}
 
 
-class YourAIChatClient:
-    """Reusable YourAI chat API client with retries and structured logging."""
+class ChatAPIClient:
+    """Reusable chat API client with retries and structured logging."""
 
-    def __init__(self, config: YourAIConfig | None = None) -> None:
+    def __init__(self, config: ChatAPIConfig | None = None) -> None:
         self.config = config or load_config()
         self._session = requests.Session()
 
@@ -94,7 +94,7 @@ class YourAIChatClient:
         )
 
         log.info(
-            "YourAI request conversation_id=%s message_id=%s intent_id=%s retrieval_mode=%s",
+            "Chat API request conversation_id=%s message_id=%s intent_id=%s retrieval_mode=%s",
             payload["conversation_id"],
             payload["message_id"],
             payload.get("intent_id"),
@@ -118,20 +118,20 @@ class YourAIChatClient:
                     "message_id": payload["message_id"],
                 }
                 return data, status, latency, meta
-            except YourAIResponseError as e:
+            except ChatAPIResponseError as e:
                 if "Retryable" in str(e) and attempt < self.config.max_retries:
                     last_error = e
                     continue
                 raise
             except requests.Timeout:
-                last_error = YourAINetworkError(
+                last_error = ChatAPINetworkError(
                     f"Request timed out after {self.config.timeout_seconds}s"
                 )
-                log.warning("YourAI timeout attempt=%s/%s", attempt, self.config.max_retries)
+                log.warning("Chat API timeout attempt=%s/%s", attempt, self.config.max_retries)
             except requests.RequestException as e:
-                last_error = YourAINetworkError(str(e))
+                last_error = ChatAPINetworkError(str(e))
                 log.warning(
-                    "YourAI network error attempt=%s/%s error=%s",
+                    "Chat API network error attempt=%s/%s error=%s",
                     attempt,
                     self.config.max_retries,
                     e,
@@ -152,36 +152,36 @@ class YourAIChatClient:
         # internal helper - returns 3-tuple
         status = response.status_code
         log.info(
-            "YourAI response status=%s latency_ms=%.0f attempt=%s",
+            "Chat API response status=%s latency_ms=%.0f attempt=%s",
             status,
             latency_ms,
             attempt,
         )
 
         if status in (401, 403):
-            log.error("YourAI authentication failed status=%s", status)
-            raise YourAIAuthError(
-                f"Authentication failed (HTTP {status}). Check YOURAI_CLIENT_ID/SECRET and org/user headers."
+            log.error("Chat API authentication failed status=%s", status)
+            raise ChatAPIAuthError(
+                f"Authentication failed (HTTP {status}). Check CHAT_API_CLIENT_ID/SECRET and org/user headers."
             )
 
         if status in _RETRYABLE_STATUS:
             if attempt < self.config.max_retries:
                 sleep_for = self.config.retry_backoff_seconds * attempt
-                log.warning("YourAI retryable status=%s sleeping %.1fs", status, sleep_for)
+                log.warning("Chat API retryable status=%s sleeping %.1fs", status, sleep_for)
                 time.sleep(sleep_for)
-                raise YourAIResponseError(f"Retryable HTTP {status}")
-            log.error("YourAI retries exhausted status=%s", status)
-            raise YourAIResponseError(f"HTTP {status} after {self.config.max_retries} attempts")
+                raise ChatAPIResponseError(f"Retryable HTTP {status}")
+            log.error("Chat API retries exhausted status=%s", status)
+            raise ChatAPIResponseError(f"HTTP {status} after {self.config.max_retries} attempts")
 
         if not response.ok:
-            log.error("YourAI HTTP error status=%s body=%s", status, response.text[:300])
-            raise YourAIResponseError(f"HTTP {status}: {response.text[:200]}")
+            log.error("Chat API HTTP error status=%s body=%s", status, response.text[:300])
+            raise ChatAPIResponseError(f"HTTP {status}: {response.text[:200]}")
 
         try:
             data = response.json()
         except ValueError as e:
-            log.error("YourAI malformed JSON status=%s", status)
-            raise YourAIResponseError("Response is not valid JSON") from e
+            log.error("Chat API malformed JSON status=%s", status)
+            raise ChatAPIResponseError("Response is not valid JSON") from e
 
         if not isinstance(data, dict):
             data = {"data": data}

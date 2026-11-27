@@ -1,6 +1,6 @@
-"""Parser tests for YourAI chat respond shape (source_attribution)."""
+"""Parser tests for chat API respond shape (source_attribution)."""
 
-from yourai_chat.parser import parse_chat_response
+from chat_api.parser import parse_chat_response
 
 
 def test_parse_source_attribution_and_tier():

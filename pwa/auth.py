@@ -1,4 +1,4 @@
-"""Programmatic login for YourAI QA (login → ya_premfa → verify-mfa → ya_access)."""
+"""Programmatic login for the PWA backend (login → ya_premfa → verify-mfa → ya_access)."""
 
 from __future__ import annotations
 
@@ -10,9 +10,9 @@ from urllib.parse import urlparse
 
 import requests
 
-from yourai_chat.exceptions import YourAIAuthError
-from yourai_pwa.config import PWAConfig
-from yourai_pwa.cookie_store import load_cached_cookies, persist_session_cookies
+from chat_api.exceptions import ChatAPIAuthError
+from pwa.config import PWAConfig
+from pwa.cookie_store import load_cached_cookies, persist_session_cookies
 
 log = logging.getLogger(__name__)
 
@@ -82,9 +82,9 @@ def login_with_credentials(session: requests.Session, config: PWAConfig) -> None
       2. POST /auth/verify-mfa {code}        → Set-Cookie: ya_access, ya_refresh
     """
     if not config.has_credentials:
-        raise YourAIAuthError(
+        raise ChatAPIAuthError(
             "No login credentials in .env "
-            "(YOURAI_PWA_LOGIN_EMAIL, YOURAI_PWA_LOGIN_PASSWORD, YOURAI_PWA_OTP_BYPASS)."
+            "(PWA_LOGIN_EMAIL, PWA_LOGIN_PASSWORD, PWA_OTP_BYPASS)."
         )
 
     root = config.api_root
@@ -107,7 +107,7 @@ def login_with_credentials(session: requests.Session, config: PWAConfig) -> None
                 " Set pwa_base_url: https://app-qa.yourai.com in config.yaml "
                 "to match the QA browser at app-qa.yourai.com."
             )
-        raise YourAIAuthError(
+        raise ChatAPIAuthError(
             f"login failed HTTP {login_resp.status_code}: {login_resp.text[:200]}{hint}"
         )
 
@@ -117,7 +117,7 @@ def login_with_credentials(session: requests.Session, config: PWAConfig) -> None
         return
 
     if not _cookie_value(session, "ya_premfa"):
-        raise YourAIAuthError(
+        raise ChatAPIAuthError(
             "login did not set ya_premfa cookie and did not return ya_access. "
             "Check credentials or MFA policy on QA."
         )
@@ -130,12 +130,12 @@ def login_with_credentials(session: requests.Session, config: PWAConfig) -> None
         timeout=config.timeout_seconds,
     )
     if mfa_resp.status_code not in (200, 201):
-        raise YourAIAuthError(
+        raise ChatAPIAuthError(
             f"verify-mfa failed HTTP {mfa_resp.status_code}: {mfa_resp.text[:200]}"
         )
 
     if not is_authenticated(session):
-        raise YourAIAuthError(
+        raise ChatAPIAuthError(
             "verify-mfa succeeded but ya_access cookie was not set."
         )
 
@@ -198,7 +198,7 @@ def ensure_authenticated(session: requests.Session, config: PWAConfig) -> None:
         login_with_credentials(session, config)
         return
 
-    raise YourAIAuthError(
-        "Not authenticated. Set YOURAI_PWA_LOGIN_* credentials in .env "
+    raise ChatAPIAuthError(
+        "Not authenticated. Set PWA_LOGIN_* credentials in .env "
         "or paste ya_access / ya_refresh cookies."
     )

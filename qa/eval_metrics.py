@@ -1,5 +1,5 @@
 """
-RAGAs + DeepEval metric selection and eval-row preparation for YourAI chat responses.
+RAGAs + DeepEval metric selection and eval-row preparation for chat API responses.
 
 Project scope (legal RAG chatbot QA):
   RAGAs Tier 1 - golden answer quality vs test_cases ground_truth
@@ -16,7 +16,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from yourai_chat.parser import parse_chat_response
+from chat_api.parser import parse_chat_response
 
 from qa.align import align_result_row
 from qa.corpus_grounding import resolve_document_for_case
@@ -241,7 +241,7 @@ def build_ragas_dataset_dict(rows: list[dict]) -> dict[str, list]:
 
 def select_ragas_metrics(rows: list[dict]) -> tuple[list[Any], list[str]]:
     """
-    Return (metric objects, active metric names) for YourAI legal RAG QA.
+    Return (metric objects, active metric names) for RAG chat QA.
 
     Tier 1 - always: answer quality vs ground_truth.
     Tier 2 - when contexts from source_attribution exist: RAG grounding + retrieval.

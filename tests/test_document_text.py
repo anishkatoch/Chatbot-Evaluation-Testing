@@ -1,6 +1,6 @@
 """Document text extraction helpers."""
 
-from yourai_chat.document_text import extract_text_from_bytes
+from chat_api.document_text import extract_text_from_bytes
 
 
 def test_extract_plain_text():

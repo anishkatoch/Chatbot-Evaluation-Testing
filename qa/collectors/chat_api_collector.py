@@ -1,4 +1,4 @@
-"""Collect answers from the real YourAI Chat API."""
+"""Collect answers from the real chat API (client-credentials / M2M) backend."""
 
 from __future__ import annotations
 
@@ -13,27 +13,27 @@ _ROOT = Path(__file__).resolve().parents[2]
 if str(_ROOT) not in sys.path:
     sys.path.insert(0, str(_ROOT))
 
-from yourai_chat.client import YourAIChatClient
-from yourai_chat.exceptions import YourAIAuthError, YourAIChatError
-from yourai_chat.parser import parse_chat_response
+from chat_api.client import ChatAPIClient
+from chat_api.exceptions import ChatAPIAuthError, ChatAPIError
+from chat_api.parser import parse_chat_response
 
 from qa.collectors.base import build_result_row
 
 log = logging.getLogger(__name__)
 
 
-def collect_with_yourai_api(
+def collect_with_chat_api(
     test_cases: list[dict[str, Any]],
     *,
     sleep_seconds: float = 0.5,
 ) -> list[dict[str, Any]]:
-    client = YourAIChatClient()
+    client = ChatAPIClient()
     results: list[dict[str, Any]] = []
 
     shared_conversation_id = client.config.default_conversation_id
     if shared_conversation_id:
         log.info(
-            "Using shared conversation_id=%s for all cases (yourai_conversation_id)",
+            "Using shared conversation_id=%s for all cases (chat_api_conversation_id)",
             shared_conversation_id,
         )
         print(f"  Conversation thread: {shared_conversation_id}\n")
@@ -64,7 +64,7 @@ def collect_with_yourai_api(
                 http_status=status,
             )
             normalized["latency_ms"] = round(latency_ms, 2)
-            normalized["api_backend"] = "yourai"
+            normalized["api_backend"] = "chat_api"
             normalized["retrieval_mode"] = retrieval_mode or client.config.default_retrieval_mode
             normalized["conversation_id"] = meta["conversation_id"]
             normalized["message_id"] = meta["message_id"]
@@ -73,7 +73,7 @@ def collect_with_yourai_api(
             results.append(row)
             print(f"        ✓ Answer received ({len(row['answer'])} chars, {latency_ms:.0f}ms)")
 
-        except YourAIAuthError as e:
+        except ChatAPIAuthError as e:
             log.error("Auth failure for case %s: %s", tc["id"], e)
             results.append(
                 build_result_row(
@@ -84,8 +84,8 @@ def collect_with_yourai_api(
             )
             print(f"        ✗ Auth error: {e}")
 
-        except YourAIChatError as e:
-            log.error("YourAI error for case %s: %s", tc["id"], e)
+        except ChatAPIError as e:
+            log.error("Chat API error for case %s: %s", tc["id"], e)
             results.append(
                 build_result_row(
                     tc,

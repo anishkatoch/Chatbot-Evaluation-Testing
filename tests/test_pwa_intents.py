@@ -1,5 +1,5 @@
-from yourai_pwa.intents import normalize_intent, parse_intents_response
-from yourai_pwa.response import normalize_chat_response
+from pwa.intents import normalize_intent, parse_intents_response
+from pwa.response import normalize_chat_response
 
 
 def test_normalize_intent_camel_case():

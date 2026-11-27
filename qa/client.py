@@ -3,13 +3,13 @@
 ║  client.py - API Runner + Response Collector (orchestrator entrypoint)        ║
 ║                                                                              ║
 ║  Backends:                                                                   ║
-║    mock   → local main.py  POST /v1/query  (Bearer token)                   ║
-║    yourai → dev API POST /api/v1/chat/respond (client headers)              ║
-║    pwa    → QA PWA POST /api/v1/chat (cookies + qa/session.json)          ║
+║    mock      → local main.py  POST /v1/query  (Bearer token)                ║
+║    chat_api  → M2M API POST /api/v1/chat/respond (client headers)           ║
+║    pwa       → cookie-authenticated web app POST /api/v1/chat (qa/session.json)║
 ║                                                                              ║
 ║  HOW TO RUN:                                                                 ║
-║    python client.py --backend pwa                      # QA PWA (recommended)║
-║    python client.py --backend yourai                   # dev M2M API         ║
+║    python client.py --backend pwa                      # web app (recommended)║
+║    python client.py --backend chat_api                  # M2M API            ║
 ║    python client.py --api-url http://127.0.0.1:8001    # mock base URL       ║
 ╚══════════════════════════════════════════════════════════════════════════════╝
 """
@@ -35,7 +35,7 @@ import app_config
 from qa.align import align_results, find_alignment_errors
 from qa.collectors.mock_collector import collect_with_mock_api
 from qa.collectors.pwa_collector import collect_with_pwa_api
-from qa.collectors.yourai_collector import collect_with_yourai_api
+from qa.collectors.chat_api_collector import collect_with_chat_api
 from qa.session_store import bind_intents_to_cases
 from validators.rule_validator import RuleValidator
 from validators.retrieval_validator import RetrievalValidator
@@ -54,12 +54,12 @@ from qa.paths import (
     migrate_legacy_outputs,
 )
 
-parser = argparse.ArgumentParser(description="Collect YourAI answers for evaluation.")
+parser = argparse.ArgumentParser(description="Collect chatbot answers for evaluation.")
 parser.add_argument(
     "--backend",
-    choices=["mock", "yourai", "pwa"],
+    choices=["mock", "chat_api", "pwa"],
     default=app_config.get("api_backend", "pwa"),
-    help="API backend: pwa (QA cookies+session), yourai (dev M2M), or mock",
+    help="API backend: pwa (cookie-session web app), chat_api (M2M), or mock",
 )
 parser.add_argument(
     "--api-url",
@@ -163,7 +163,7 @@ def main() -> None:
 
     print(f"Backend: {args.backend}\n")
 
-    if args.backend in ("pwa", "yourai"):
+    if args.backend in ("pwa", "chat_api"):
         bound, misses = bind_intents_to_cases(test_cases, default_if_missing=True)
         if bound:
             print(f"Intents bound from session.json: {bound}/{len(test_cases)} case(s)")
@@ -185,14 +185,14 @@ def main() -> None:
             test_cases,
             fresh_conversation_per_case=fresh_per_case,
         )
-    elif args.backend == "yourai":
-        results = collect_with_yourai_api(test_cases)
+    elif args.backend == "chat_api":
+        results = collect_with_chat_api(test_cases)
     else:
         bearer = os.environ.get("API_BEARER_TOKEN", "")
         if not bearer:
             sys.exit(
                 "ERROR: API_BEARER_TOKEN not found in .env (required for mock backend).\n"
-                "Or use: python client.py --backend yourai"
+                "Or use: python client.py --backend chat_api"
             )
         print(f"Sending to mock API: {args.api_url.rstrip('/')}\n")
         results = collect_with_mock_api(
