@@ -1,0 +1,47 @@
+# macOS
+.DS_Store
+
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+# Test / tool caches
+.pytest_cache/
+.deepeval/
+
+# Editor / IDE
+.vscode/
+.idea/
+
+# Secrets - never commit these
+.env
+
+# Local Claude Code instructions - never commit this
+CLAUDE.md
+
+# Claude Code skill tooling, not part of this project
+Apexforge/
+
+# Auto-backups made before an uploaded test_cases.json overwrites the real one
+qa/test_cases.backup-*.json
+
+# PWA session (conversation/document/intent ids from bootstrap)
+qa/session.json
+# Cached PWA auth cookies (auto-written after login)
+qa/.pwa_auth.json
+# Pipeline outputs (results, scores, reports, vault text cache)
+qa/results/*
+!qa/results/README.md
+
+# Local QA fixtures (keep README + manifest example in git)
+documents/*
+!documents/README.md
+!documents/manifest.json.example
+!documents/.gitkeep

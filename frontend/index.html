@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>YourAI RAGAs Console</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="topbar__brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M16 3L4 9v2l12 6 12-6V9L16 3z" fill="currentColor" opacity="0.9"/>
+        <path d="M8 14v8c0 2.5 3.6 5 8 5s8-2.5 8-5v-8l-8 4-8-4z" fill="currentColor" opacity="0.55"/>
+      </svg>
+      <div class="topbar__title">
+        <span class="topbar__name">YourAI RAGAs Console</span>
+        <span class="topbar__sub">Test and check the quality of the AI assistant's answers</span>
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist" aria-label="Views">
+      <button class="tabs__btn is-active" data-view="tester" role="tab" aria-selected="true" aria-controls="view-tester" id="tab-tester">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 5h16M4 12h10M4 19h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        Ask a Question
+      </button>
+      <button class="tabs__btn" data-view="runeval" role="tab" aria-selected="false" aria-controls="view-runeval" id="tab-runeval">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 3v6.5L2 18a1.5 1.5 0 0 0 1.4 2h13.2a1.5 1.5 0 0 0 1.4-2l-3-8.5V3M5 3h9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Check an Answer
+      </button>
+      <button class="tabs__btn" data-view="dashboard" role="tab" aria-selected="false" aria-controls="view-dashboard" id="tab-dashboard">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.2" stroke="currentColor" stroke-width="2"/><rect x="14" y="3" width="7" height="5" rx="1.2" stroke="currentColor" stroke-width="2"/><rect x="14" y="12" width="7" height="9" rx="1.2" stroke="currentColor" stroke-width="2"/><rect x="3" y="16" width="7" height="5" rx="1.2" stroke="currentColor" stroke-width="2"/></svg>
+        Test Results
+      </button>
+    </nav>
+
+    <div class="topbar__actions">
+      <div class="status-wrap">
+        <button class="status-pill" id="status-pill" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="status-popover">
+          <span class="status-pill__dot"></span>
+          <span class="status-pill__label">Checking…</span>
+          <svg class="status-pill__chevron" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+
+        <div class="status-popover" id="status-popover" role="dialog" aria-label="System status" hidden>
+          <div class="status-popover__row status-popover__row--head">
+            <span class="status-popover__dot" id="popover-dot"></span>
+            <span id="popover-headline">Checking system status…</span>
+          </div>
+          <dl class="status-popover__grid" id="popover-details" hidden>
+            <dt>AI Engine</dt><dd id="popover-provider">-</dd>
+            <dt>Model</dt><dd id="popover-model">-</dd>
+            <dt>Running for</dt><dd id="popover-uptime">-</dd>
+            <dt>Version</dt><dd id="popover-version">-</dd>
+            <dt>Test Results</dt><dd id="popover-results">-</dd>
+            <dt>Test Scores</dt><dd id="popover-scores">-</dd>
+          </dl>
+          <p class="status-popover__hint" id="popover-error-hint" hidden>The app is not responding right now. Please contact your technical team if this does not resolve on its own shortly.</p>
+        </div>
+      </div>
+      <button class="icon-btn" id="theme-toggle" type="button" aria-label="Toggle color theme">
+        <svg class="icon-sun" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="4.2" stroke="currentColor" stroke-width="2"/><path d="M12 2.5v3M12 18.5v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2.5 12h3M18.5 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+
+    <!-- ===================== API TESTER VIEW ===================== -->
+    <section class="view is-active" id="view-tester" role="tabpanel" aria-labelledby="tab-tester">
+      <div class="tester-grid">
+
+        <form class="card form-card" id="tester-form" novalidate>
+          <h2 class="card__title">Ask a Question</h2>
+          <p class="card__hint">Type a question below to see exactly how the AI assistant would answer it.</p>
+
+          <label class="field">
+            <span class="field__label">Which assistant to test (optional)</span>
+            <div class="field__control field__control--with-action">
+              <input type="text" id="tester-api-url" placeholder="Leave blank to test this app's own assistant" autocomplete="off" />
+              <button type="button" class="field__action" id="tester-api-url-save" aria-label="Save">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </button>
+            </div>
+            <span class="field__note">Only change this if you want to test a different assistant instead. Paste its full web address (starting with http:// or https://). <span id="tester-endpoint-label"></span> <span id="tester-api-url-status"></span></span>
+          </label>
+
+          <label class="field">
+            <span class="field__label">Access Key</span>
+            <div class="field__control field__control--with-action">
+              <input type="password" id="token-input" placeholder="Paste the access key given to you" autocomplete="off" />
+              <button type="button" class="field__action" id="token-toggle" aria-label="Show access key">
+                <svg class="icon-eye" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
+                <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a15.6 15.6 0 0 1-3.2 4M6.5 6.9C4 8.7 2 12 2 12s1.6 3 4.6 5a10.6 10.6 0 0 0 3.3 1.7M9.9 9.9a3 3 0 0 0 4.2 4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+              </button>
+            </div>
+            <span class="field__note">This stays saved only on your own computer, and is only ever used to talk to this app.</span>
+          </label>
+
+          <label class="field">
+            <span class="field__label">Intent</span>
+            <div class="field__control">
+              <select id="intent-input">
+                <option value="General Chat" selected>General Chat</option>
+                <option value="Legal Q&amp;A">Legal Q&amp;A</option>
+                <option value="Legal Research">Legal Research</option>
+                <option value="Case Law Analysis">Case Law Analysis</option>
+                <option value="Find Document">Find Document</option>
+                <option value="Clause Analysis">Clause Analysis</option>
+                <option value="Clause Comparison">Clause Comparison</option>
+              </select>
+            </div>
+          </label>
+
+          <label class="field">
+            <span class="field__label">Question</span>
+            <div class="field__control">
+              <textarea id="question-input" rows="3" placeholder="What is habeas corpus?" required></textarea>
+            </div>
+            <span class="field__error" id="question-error" hidden>A question is required.</span>
+          </label>
+
+          <details class="advanced">
+            <summary>Advanced: change the assistant's instructions</summary>
+            <label class="field field--no-margin">
+              <div class="field__control">
+                <textarea id="system-prompt-input" rows="3" placeholder="Leave blank to use the standard instructions already set up."></textarea>
+              </div>
+            </label>
+          </details>
+
+          <button type="submit" class="btn btn--primary" id="submit-btn">
+            <span class="btn__label">Ask</span>
+            <svg class="btn__spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="40 100"/></svg>
+          </button>
+        </form>
+
+        <div class="card result-card" id="result-card">
+          <h2 class="card__title">Result</h2>
+
+          <div class="result-state" id="result-empty">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8z" stroke="currentColor" stroke-width="1.6"/></svg>
+            <p>Type a question and click Ask to see the answer here.</p>
+          </div>
+
+          <div class="result-state" id="result-loading" hidden>
+            <svg class="spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="40 100"/></svg>
+            <p>Getting the answer…</p>
+          </div>
+
+          <div class="result-state result-state--error" id="result-error" hidden>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v6M12 16.5v.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <p id="result-error-text">Something went wrong.</p>
+          </div>
+
+          <div class="result-body" id="result-body" hidden>
+            <div class="result-body__meta">
+              <span class="chip" id="result-model">model</span>
+              <span class="chip chip--muted" id="result-context-count">0 sources</span>
+            </div>
+            <h3 class="result-body__heading">Answer</h3>
+            <p class="result-body__answer" id="result-answer"></p>
+            <h3 class="result-body__heading">Sources Used</h3>
+            <div id="result-contexts"></div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================== RUN EVALUATION VIEW ===================== -->
+    <section class="view" id="view-runeval" role="tabpanel" aria-labelledby="tab-runeval" hidden>
+      <div class="tester-grid">
+
+        <form class="card form-card" id="runeval-form" novalidate>
+          <h2 class="card__title">Check an Answer's Quality</h2>
+          <p class="card__hint">Get an answer (automatically, or type one yourself) and see how good it is compared to the correct answer. It will be saved and shown under Test Results as a <strong>Live</strong> case.</p>
+
+          <label class="field">
+            <span class="field__label">Load a sample question (optional)</span>
+            <div class="field__control field__control--with-button">
+              <select id="runeval-load-case">
+                <option value="">Start from scratch</option>
+              </select>
+              <button type="button" class="btn btn--ghost btn--compact" id="runeval-upload-btn">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V4M12 4l-4 4M12 4l4 4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Upload
+              </button>
+              <input type="file" id="runeval-upload-input" accept="application/json,.json" hidden />
+            </div>
+            <span class="field__note">Choosing a question here fills in the question and correct answer below automatically. You can also click <strong>Upload</strong> to replace this list with your own set of questions (your current list is saved as a backup first). <span id="runeval-upload-status"></span></span>
+          </label>
+
+          <div class="segmented" role="radiogroup" aria-label="Where the answer comes from">
+            <button type="button" class="segmented__btn is-active" data-mode="api" id="mode-api-btn" role="radio" aria-checked="true">Get Answer Automatically</button>
+            <button type="button" class="segmented__btn" data-mode="manual" id="mode-manual-btn" role="radio" aria-checked="false">Type Answer Myself</button>
+          </div>
+
+          <label class="field">
+            <span class="field__label">Question</span>
+            <div class="field__control">
+              <textarea id="runeval-question" rows="2" placeholder="What is habeas corpus?" required></textarea>
+            </div>
+            <span class="field__error" id="runeval-question-error" hidden>A question is required.</span>
+          </label>
+
+          <label class="field">
+            <span class="field__label">Correct Answer</span>
+            <div class="field__control">
+              <textarea id="runeval-ground-truth" rows="3" placeholder="What the answer should actually say, so we can check the AI's answer against it." required></textarea>
+            </div>
+            <span class="field__error" id="runeval-ground-truth-error" hidden>The correct answer is required to check the score.</span>
+          </label>
+
+          <div id="runeval-api-fields">
+            <label class="field">
+              <span class="field__label">Which assistant to test (optional)</span>
+              <div class="field__control">
+                <input type="text" id="runeval-api-url" placeholder="Leave blank to test this app's own assistant" />
+              </div>
+              <span class="field__note">Only change this if you want to test a different assistant instead.</span>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Access Key</span>
+              <div class="field__control field__control--with-action">
+                <input type="password" id="runeval-api-token" placeholder="Required if testing this app's own assistant" autocomplete="off" />
+                <button type="button" class="field__action" id="runeval-token-toggle" aria-label="Show access key">
+                  <svg class="icon-eye" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="2"/></svg>
+                  <svg class="icon-eye-off" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 3l18 18M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a15.6 15.6 0 0 1-3.2 4M6.5 6.9C4 8.7 2 12 2 12s1.6 3 4.6 5a10.6 10.6 0 0 0 3.3 1.7M9.9 9.9a3 3 0 0 0 4.2 4.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+                </button>
+              </div>
+              <span class="field__note">Needed if you leave the box above empty. Not needed if you are testing a different assistant that does not require one.</span>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Intent</span>
+              <div class="field__control">
+                <select id="runeval-intent">
+                  <option value="General Chat" selected>General Chat</option>
+                  <option value="Legal Q&amp;A">Legal Q&amp;A</option>
+                  <option value="Legal Research">Legal Research</option>
+                  <option value="Case Law Analysis">Case Law Analysis</option>
+                  <option value="Find Document">Find Document</option>
+                  <option value="Clause Analysis">Clause Analysis</option>
+                  <option value="Clause Comparison">Clause Comparison</option>
+                </select>
+              </div>
+            </label>
+
+            <details class="advanced">
+              <summary>Advanced: change the assistant's instructions</summary>
+              <label class="field field--no-margin">
+                <div class="field__control">
+                  <textarea id="runeval-system-prompt" rows="3" placeholder="Leave blank to use the standard instructions already set up."></textarea>
+                </div>
+              </label>
+            </details>
+          </div>
+
+          <div id="runeval-manual-fields" hidden>
+            <label class="field">
+              <span class="field__label">Answer</span>
+              <div class="field__control">
+                <textarea id="runeval-answer" rows="4" placeholder="Type the answer you want to check here."></textarea>
+              </div>
+              <span class="field__error" id="runeval-answer-error" hidden>An answer is required to check it.</span>
+            </label>
+            <label class="field">
+              <span class="field__label">Sources Used (optional, one per line)</span>
+              <div class="field__control">
+                <textarea id="runeval-contexts" rows="3" placeholder="If this answer was based on specific documents, paste them here, one per line, for a more complete check."></textarea>
+              </div>
+            </label>
+          </div>
+
+          <button type="submit" class="btn btn--primary" id="runeval-submit-btn">
+            <span class="btn__label">Check This Answer</span>
+            <svg class="btn__spinner" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="40 100"/></svg>
+          </button>
+        </form>
+
+        <div class="card result-card" id="runeval-result-card">
+          <h2 class="card__title">Result</h2>
+
+          <div class="result-state" id="runeval-empty">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <p>Fill in the form and click Check This Answer to see the result here.</p>
+          </div>
+
+          <div class="result-state" id="runeval-loading" hidden>
+            <svg class="spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="40 100"/></svg>
+            <p>Checking the answer, this can take up to a minute…</p>
+          </div>
+
+          <div class="result-state result-state--error" id="runeval-error" hidden>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v6M12 16.5v.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <p id="runeval-error-text">Something went wrong.</p>
+          </div>
+
+          <div class="result-body" id="runeval-result-body" hidden>
+            <div class="result-body__meta">
+              <span class="chip chip--success" id="runeval-saved-chip">Saved as -</span>
+              <span class="chip chip--muted" id="runeval-model-chip">model</span>
+            </div>
+            <h3 class="result-body__heading">Answer</h3>
+            <p class="result-body__answer" id="runeval-answer-out"></p>
+            <h3 class="result-body__heading">Scores</h3>
+            <div class="modal__metrics" id="runeval-scores"></div>
+            <p class="field__note field__note--warning" id="runeval-warnings" hidden></p>
+            <button type="button" class="btn btn--ghost" id="runeval-view-dashboard-btn">View in Test Results →</button>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===================== QA DASHBOARD VIEW ===================== -->
+    <section class="view" id="view-dashboard" role="tabpanel" aria-labelledby="tab-dashboard" hidden>
+
+      <h2 class="section-heading">Test Results</h2>
+      <div class="stats-row" id="stats-row" aria-live="polite"></div>
+
+      <div class="card">
+        <div class="dash-toolbar">
+          <div class="search-field">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M21 21l-4.3-4.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input type="search" id="search-input" placeholder="Search questions…" />
+          </div>
+          <select id="filter-intent"><option value="">All intents</option></select>
+          <select id="filter-case-type"><option value="">All case types</option></select>
+          <select id="filter-origin">
+            <option value="">All entry types</option>
+            <option value="pipeline">Automated</option>
+            <option value="live_api">Live test</option>
+            <option value="manual">Manual</option>
+          </select>
+          <button class="btn btn--ghost" id="refresh-btn" type="button">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11A8 8 0 1 0 6.5 6.5M20 4v5h-5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Refresh
+          </button>
+        </div>
+
+        <div class="table-state" id="dash-loading">
+          <svg class="spin" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="40 100"/></svg>
+          <p>Loading test results…</p>
+        </div>
+
+        <div class="table-state table-state--error" id="dash-error" hidden>
+          <p id="dash-error-text">Could not load test results.</p>
+        </div>
+
+        <div class="table-state" id="dash-empty" hidden>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2" stroke="currentColor" stroke-width="1.6"/><path d="M3 9h18" stroke="currentColor" stroke-width="1.6"/></svg>
+          <p>No test results yet.</p>
+          <p class="table-state__hint">Ask your technical team to run the automated tests, or use the <strong>Check an Answer</strong> tab to test one question right now.</p>
+        </div>
+
+        <div class="table-state" id="dash-no-match" hidden>
+          <p>No results match your filters. Try clearing some of them.</p>
+        </div>
+
+        <div class="table-wrap" id="table-wrap" hidden>
+          <table class="data-table" id="data-table">
+            <thead>
+              <tr>
+                <th data-sort="id">ID</th>
+                <th data-sort="question" class="col-wide">Question</th>
+                <th data-sort="intent">Intent</th>
+                <th data-sort="case_type">Type</th>
+                <th data-sort="origin">Entry</th>
+                <th data-sort="faithfulness">Faithfulness</th>
+                <th data-sort="answer_correctness">Correctness</th>
+                <th data-sort="answer_relevancy">Relevancy</th>
+                <th data-sort="context_recall">Context Recall</th>
+              </tr>
+            </thead>
+            <tbody id="data-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- Detail modal -->
+<div class="modal-backdrop" id="modal-backdrop" hidden>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal__header">
+      <h2 id="modal-title">Case detail</h2>
+      <button class="icon-btn" id="modal-close" type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="modal__body" id="modal-body"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
